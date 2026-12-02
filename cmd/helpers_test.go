@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/sebrandon1/go-skylight/lib"
+	"github.com/spf13/cobra"
 )
 
 func TestPrintJSON(t *testing.T) {
@@ -992,5 +993,69 @@ func TestCleanIDs(t *testing.T) {
 	}
 	if got := cleanIDs([]string{"1", "", "2"}); len(got) != 2 {
 		t.Errorf("got %#v", got)
+	}
+}
+
+func TestRejectBlankRequiredFlags(t *testing.T) {
+	// newCmd builds a command with two required string flags, a required int
+	// flag and an optional string flag, then applies args.
+	newCmd := func(t *testing.T, args ...string) *cobra.Command {
+		t.Helper()
+		c := &cobra.Command{Use: "x"}
+		c.Flags().String("chore-id", "", "")
+		c.Flags().String("list-id", "", "")
+		c.Flags().Int("points", 0, "")
+		c.Flags().String("title", "", "")
+		markFlagRequired(c, "chore-id")
+		markFlagRequired(c, "list-id")
+		markFlagRequired(c, "points")
+		if err := c.ParseFlags(args); err != nil {
+			t.Fatalf("parsing flags: %v", err)
+		}
+		return c
+	}
+
+	tests := []struct {
+		name    string
+		args    []string
+		wantErr string
+	}{
+		{name: "all set passes", args: []string{"--chore-id", "1", "--list-id", "2", "--points", "0"}},
+		{name: "blank optional string is ignored", args: []string{"--chore-id", "1", "--list-id", "2", "--points", "0", "--title", ""}},
+		{name: "missing required flag uses cobra message", args: []string{"--chore-id", "1", "--points", "0"}, wantErr: `required flag(s) "list-id" not set`},
+		{name: "empty required string", args: []string{"--chore-id", "", "--list-id", "2", "--points", "0"}, wantErr: "required flag(s) --chore-id must not be empty"},
+		{name: "whitespace-only required string", args: []string{"--chore-id", "1", "--list-id", "  ", "--points", "0"}, wantErr: "required flag(s) --list-id must not be empty"},
+		{name: "several blank flags are all named", args: []string{"--chore-id", "", "--list-id", "\t", "--points", "0"}, wantErr: "required flag(s) --chore-id, --list-id must not be empty"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateRequiredFlags(newCmd(t, tc.args...))
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil || err.Error() != tc.wantErr {
+				t.Fatalf("error = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// Regression: `chore delete --chore-id ""` used to prompt for "Delete chore ?"
+// and exit 0. The real command's required flag must now be rejected.
+func TestRejectBlankRequiredFlags_RealCommand(t *testing.T) {
+	orig := choreID
+	t.Cleanup(func() {
+		choreID = orig
+		choreDeleteCmd.Flags().Lookup("chore-id").Changed = false
+	})
+	if err := choreDeleteCmd.Flags().Set("chore-id", ""); err != nil {
+		t.Fatalf("setting flag: %v", err)
+	}
+	err := validateRequiredFlags(choreDeleteCmd)
+	if err == nil || !strings.Contains(err.Error(), "--chore-id must not be empty") {
+		t.Fatalf("error = %v, want blank --chore-id rejection", err)
 	}
 }

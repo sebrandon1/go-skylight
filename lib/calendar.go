@@ -3,6 +3,7 @@ package lib
 import (
 	"context"
 	"fmt"
+	"time"
 )
 
 // ListCalendarEvents retrieves calendar events for a frame within a date range.
@@ -38,20 +39,31 @@ func (c *Client) ListCalendarEvents(ctx context.Context, frameID, dateMin, dateM
 	return events, nil
 }
 
-// GetCalendarEvent retrieves a single calendar event by ID.
-func (c *Client) GetCalendarEvent(ctx context.Context, frameID, eventID string) (*CalendarEvent, error) {
-	req, err := newRequest(ctx, "GET", fmt.Sprintf("%s/frames/%s/calendar_events/%s", c.effectiveURL(), pathSeg(frameID), pathSeg(eventID)))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create get calendar event request: %w", err)
-	}
+// Search window GetCalendarEvent scans, relative to now.
+const (
+	calendarEventLookbackYears  = 2
+	calendarEventLookaheadYears = 3
+)
 
-	var apiResp calendarAPISingleResponse
-	if err := c.get(req, &apiResp); err != nil {
+// GetCalendarEvent retrieves a single calendar event by ID. The Skylight API
+// has no single-event GET endpoint (it returns 404 for every ID), so this
+// lists events from two years ago to three years ahead and matches by ID.
+// Events outside that window return a *NotFoundError.
+func (c *Client) GetCalendarEvent(ctx context.Context, frameID, eventID string) (*CalendarEvent, error) {
+	now := time.Now()
+	dateMin := now.AddDate(-calendarEventLookbackYears, 0, 0).Format(DateFormat)
+	dateMax := now.AddDate(calendarEventLookaheadYears, 0, 0).Format(DateFormat)
+
+	events, err := c.ListCalendarEvents(ctx, frameID, dateMin, dateMax, "")
+	if err != nil {
 		return nil, fmt.Errorf("failed to get calendar event: %w", err)
 	}
-
-	result := apiResp.Data.toCalendarEvent()
-	return &result, nil
+	for i := range events {
+		if events[i].ID == eventID {
+			return &events[i], nil
+		}
+	}
+	return nil, &NotFoundError{Resource: "calendar_event", ID: eventID}
 }
 
 // CreateCalendarEvent creates a new calendar event on a frame.

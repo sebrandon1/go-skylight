@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestListCalendarEvents(t *testing.T) {
@@ -502,49 +503,27 @@ func TestUpdateSourceCalendar(t *testing.T) {
 }
 
 func TestGetCalendarEvent(t *testing.T) {
+	const list = `{"data":[` +
+		`{"id":"ev1","type":"calendar_event","attributes":{"summary":"Dentist","starts_at":"2026-08-10T09:00:00Z","ends_at":"2026-08-10T10:00:00Z","all_day":false},"relationships":{"categories":{"data":[]}}},` +
+		`{"id":"ev2","type":"calendar_event","attributes":{"summary":"Party","all_day":false},"relationships":{"categories":{"data":[{"id":"cat7","type":"category"}]}}}` +
+		`]}`
+
 	tests := []struct {
-		name      string
-		eventID   string
-		status    int
-		response  string
-		wantTitle string
-		wantCatID string
-		wantErr   bool
+		name         string
+		eventID      string
+		status       int
+		response     string
+		wantTitle    string
+		wantCatID    string
+		wantErr      bool
+		wantNotFound bool
 	}{
-		{
-			name:      "returns event",
-			eventID:   "ev1",
-			status:    http.StatusOK,
-			response:  `{"data":{"id":"ev1","type":"calendar_event","attributes":{"summary":"Dentist","starts_at":"2026-08-10T09:00:00Z","ends_at":"2026-08-10T10:00:00Z","all_day":false},"relationships":{"categories":{"data":[]}}}}`,
-			wantTitle: "Dentist",
-		},
-		{
-			name:      "parses category from relationship",
-			eventID:   "ev2",
-			status:    http.StatusOK,
-			response:  `{"data":{"id":"ev2","type":"calendar_event","attributes":{"summary":"Party","all_day":false},"relationships":{"categories":{"data":[{"id":"cat7","type":"category"}]}}}}`,
-			wantTitle: "Party",
-			wantCatID: "cat7",
-		},
-		{
-			name:    "not found returns error",
-			eventID: "nope",
-			status:  http.StatusNotFound,
-			wantErr: true,
-		},
-		{
-			name:     "invalid JSON returns error",
-			eventID:  "ev3",
-			status:   http.StatusOK,
-			response: `not valid json`,
-			wantErr:  true,
-		},
-		{
-			name:    "server error returns error",
-			eventID: "ev4",
-			status:  http.StatusInternalServerError,
-			wantErr: true,
-		},
+		{name: "returns matching event", eventID: "ev1", status: http.StatusOK, response: list, wantTitle: "Dentist"},
+		{name: "parses category from relationship", eventID: "ev2", status: http.StatusOK, response: list, wantTitle: "Party", wantCatID: "cat7"},
+		{name: "id not in list returns NotFoundError", eventID: "nope", status: http.StatusOK, response: list, wantErr: true, wantNotFound: true},
+		{name: "empty list returns NotFoundError", eventID: "ev1", status: http.StatusOK, response: `{"data":[]}`, wantErr: true, wantNotFound: true},
+		{name: "invalid JSON returns error", eventID: "ev1", status: http.StatusOK, response: `not valid json`, wantErr: true},
+		{name: "server error returns error", eventID: "ev1", status: http.StatusInternalServerError, wantErr: true},
 	}
 
 	for _, tc := range tests {
@@ -553,9 +532,14 @@ func TestGetCalendarEvent(t *testing.T) {
 				if r.Method != http.MethodGet {
 					t.Errorf("expected GET, got %s", r.Method)
 				}
-				want := "/api/frames/frame1/calendar_events/" + tc.eventID
-				if r.URL.Path != want {
+				if want := "/api/frames/frame1/calendar_events"; r.URL.Path != want {
 					t.Errorf("path: want %q got %q", want, r.URL.Path)
+				}
+				// The window must span the past and the future around today.
+				today := time.Now().Format(DateFormat)
+				q := r.URL.Query()
+				if min, max := q.Get("date_min"), q.Get("date_max"); min == "" || max == "" || min >= today || max <= today {
+					t.Errorf("window [%q, %q) does not straddle today %s", min, max, today)
 				}
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(tc.status)
@@ -575,6 +559,9 @@ func TestGetCalendarEvent(t *testing.T) {
 			event, err := client.GetCalendarEvent(context.Background(), "frame1", tc.eventID)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("wantErr=%v got %v", tc.wantErr, err)
+			}
+			if IsNotFound(err) != tc.wantNotFound {
+				t.Errorf("IsNotFound=%v, want %v (err %v)", IsNotFound(err), tc.wantNotFound, err)
 			}
 			if tc.wantErr {
 				return

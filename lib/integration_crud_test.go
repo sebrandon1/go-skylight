@@ -298,9 +298,7 @@ func TestIntegration_CalendarEventsCRUD(t *testing.T) {
 	}
 	t.Logf("created event %s (%s)", event.Title, event.ID)
 
-	if got, err := client.GetCalendarEvent(context.Background(), frameID, event.ID); noteKnownGap(t, err, "GetCalendarEvent") {
-		// The live API answers 404 for this endpoint.
-	} else if err != nil {
+	if got, err := client.GetCalendarEvent(context.Background(), frameID, event.ID); err != nil {
 		t.Errorf("GetCalendarEvent: %v", err)
 	} else if got.Title != event.Title {
 		t.Errorf("GetCalendarEvent title = %q, want %q", got.Title, event.Title)
