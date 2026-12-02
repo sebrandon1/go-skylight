@@ -107,6 +107,10 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if err := validateRequiredFlags(cmd); err != nil {
+		return err
+	}
+
 	// Skip auto-login for login command itself, help, and config subcommands
 	// (config commands must work even when credentials are missing or expired).
 	if cmd.Name() == loginCmd.Name() || cmd.Name() == "help" ||

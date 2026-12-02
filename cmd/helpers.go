@@ -14,6 +14,7 @@ import (
 
 	"github.com/sebrandon1/go-skylight/lib"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 const (
@@ -100,6 +101,31 @@ func markFlagRequired(cmd *cobra.Command, name string) {
 	if err := cmd.MarkFlagRequired(name); err != nil {
 		panic(fmt.Sprintf("marking flag %q required on %q: %v", name, cmd.CommandPath(), err))
 	}
+}
+
+// validateRequiredFlags fails fast, before any login, when a required flag
+// is missing or a required string flag was given an empty or whitespace-only
+// value (e.g. --chore-id "" from an unset shell variable). Cobra only checks
+// that a required flag is present, and only after the pre-run hooks, so a
+// blank ID would otherwise reach the API as a missing path segment and come
+// back as a confusing "not found".
+func validateRequiredFlags(cmd *cobra.Command) error {
+	if err := cmd.ValidateRequiredFlags(); err != nil {
+		return err
+	}
+	var blank []string
+	cmd.Flags().VisitAll(func(f *pflag.Flag) {
+		if f.Value.Type() != "string" || f.Annotations[cobra.BashCompOneRequiredFlag] == nil {
+			return
+		}
+		if strings.TrimSpace(f.Value.String()) == "" {
+			blank = append(blank, "--"+f.Name)
+		}
+	})
+	if len(blank) > 0 {
+		return fmt.Errorf("required flag(s) %s must not be empty", strings.Join(blank, ", "))
+	}
+	return nil
 }
 
 func getFrameOrFail(ctx context.Context, client *lib.Client, id string) (*lib.Frame, error) {

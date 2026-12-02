@@ -122,6 +122,11 @@ var calendarCreateCmd = &cobra.Command{
 var calendarGetCmd = &cobra.Command{
 	Use:   subGet,
 	Short: "Get a single calendar event by ID",
+	Long: `Get a single calendar event by ID.
+
+The Skylight API has no single-event endpoint, so this searches events from
+two years ago to three years ahead. Events outside that window are reported
+as not found.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireFrameID(); err != nil {
 			return err

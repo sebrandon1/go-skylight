@@ -60,7 +60,7 @@ With `--save`, tokens go to the config file and are not printed. If the save fai
 
 ```bash
 skylight calendar list [--start-date DATE] [--end-date DATE]  # default: this month; end date is exclusive
-skylight calendar get --event-id ID
+skylight calendar get --event-id ID            # finds events from 2 years ago to 3 years ahead
 skylight calendar create --title TITLE --start-at DATETIME [--end-at DATETIME] [--all-day] [--category-id ID] [--color COLOR] [--emoji-icon EMOJI]
 skylight calendar update --event-id ID [--title TITLE] [--start-at DATETIME] [--end-at DATETIME] [--all-day] [--category-id ID] [--color COLOR] [--emoji-icon EMOJI] [--countdown=BOOL]
 skylight calendar delete --event-id ID [--dry-run] [--yes]
