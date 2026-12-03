@@ -43,7 +43,9 @@ func WithBaseURL(url string) ClientOption {
 	}
 }
 
-// WithHTTPClient replaces the default http.Client.
+// WithHTTPClient replaces the default http.Client. A custom transport should
+// keep Go's default TLS curve preferences (or include tls.X25519MLKEM768) so
+// hybrid post-quantum key exchange stays enabled.
 func WithHTTPClient(hc *http.Client) ClientOption {
 	return func(c *clientConfig) {
 		c.httpClient = hc
