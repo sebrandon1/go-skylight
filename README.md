@@ -127,6 +127,14 @@ Add the appropriate line to your shell profile (`~/.bashrc`, `~/.zshrc`, or `~/.
 CLI (cmd/)  -->  lib.Client (lib/)  -->  Skylight REST API
 ```
 
+## Cryptography
+
+The client only makes outbound TLS connections and relies on Go's TLS defaults. Against `app.ourskylight.com` it negotiates TLS 1.3 with the hybrid post-quantum key exchange `X25519MLKEM768`, which protects API traffic and tokens from harvest-now-decrypt-later attacks.
+
+- Keep Go's TLS defaults: do not set `CurvePreferences`, `GODEBUG=tlsmlkem=0`, or a custom `TLSClientConfig` that leaves out `tls.X25519MLKEM768`. `lib/pqc_test.go` fails if this regresses.
+- The only primitives the code uses directly are SHA-256 (PKCE S256) and `crypto/rand`, both quantum-resistant. There is no RSA, ECDSA or JWT signing in the repo.
+- Library callers who pass `lib.WithHTTPClient` own their transport's TLS settings.
+
 ## Development
 
 ```bash
