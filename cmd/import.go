@@ -728,10 +728,18 @@ func importCalendarEvents(ctx context.Context, client *lib.Client, events []lib.
 			return 0, 0
 		}
 		allDay := e.AllDay
-		if _, err := client.CreateCalendarEvent(ctx, frameID, lib.CalendarEventData{
+		data := lib.CalendarEventData{
 			Title: e.Title, Description: e.Description, StartAt: e.StartAt, EndAt: e.EndAt, AllDay: &allDay,
-			Color: e.Color, CategoryID: e.CategoryID,
-		}); err != nil {
+			Color: e.Color,
+		}
+		// Restore every assigned profile; exports made before CategoryIDs
+		// existed only carry CategoryID.
+		if len(e.CategoryIDs) > 0 {
+			data.CategoryIDs = e.CategoryIDs
+		} else {
+			data.CategoryID = e.CategoryID
+		}
+		if _, err := client.CreateCalendarEvent(ctx, frameID, data); err != nil {
 			fmt.Fprintf(os.Stderr, "Error creating calendar event %q: %v\n", e.Title, err)
 			return 1, 1
 		}

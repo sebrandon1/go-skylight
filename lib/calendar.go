@@ -6,14 +6,25 @@ import (
 	"time"
 )
 
+// calendarEventsInclude is the include list Skylight's web app sends when
+// listing events. With it the API returns every profile assigned to an
+// event (a to-many "categories" relationship); without it, responses have
+// been seen to carry only one (a to-one "category").
+const calendarEventsInclude = "categories,calendar_account,event_notification_setting"
+
+// queryParamInclude is the JSON:API query parameter naming related
+// resources to return alongside the primary data.
+const queryParamInclude = "include"
+
 // ListCalendarEvents retrieves calendar events for a frame within a date range.
+// Each event's CategoryIDs lists every profile it is assigned to.
 func (c *Client) ListCalendarEvents(ctx context.Context, frameID, dateMin, dateMax, timezone string) ([]CalendarEvent, error) {
 	req, err := newRequest(ctx, "GET", fmt.Sprintf("%s/frames/%s/calendar_events", c.effectiveURL(), pathSeg(frameID)))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create list calendar events request: %w", err)
 	}
 
-	params := map[string]string{}
+	params := map[string]string{queryParamInclude: calendarEventsInclude}
 	if dateMin != "" {
 		params["date_min"] = dateMin
 	}
@@ -23,9 +34,7 @@ func (c *Client) ListCalendarEvents(ctx context.Context, frameID, dateMin, dateM
 	if timezone != "" {
 		params["timezone"] = timezone
 	}
-	if len(params) > 0 {
-		addQueryParams(req, params)
-	}
+	addQueryParams(req, params)
 
 	var apiResp calendarAPIResponse
 	if err := c.get(req, &apiResp); err != nil {

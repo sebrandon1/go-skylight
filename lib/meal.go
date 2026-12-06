@@ -171,7 +171,7 @@ func (c *Client) ListMealSittings(ctx context.Context, frameID string, opts Meal
 	if opts.DateMax != "" {
 		params["date_max"] = opts.DateMax
 	}
-	params["include"] = sittingIncludes
+	params[queryParamInclude] = sittingIncludes
 	addQueryParams(req, params)
 
 	var apiResp mealSittingAPIResponse
@@ -209,7 +209,7 @@ func (c *Client) UpdateMealSitting(ctx context.Context, frameID, sittingID, date
 	if err != nil {
 		return nil, fmt.Errorf("failed to create update meal sitting request: %w", err)
 	}
-	addQueryParams(req, map[string]string{"date_min": dateMin, "date_max": dateMax, "include": sittingIncludes})
+	addQueryParams(req, map[string]string{"date_min": dateMin, "date_max": dateMax, queryParamInclude: sittingIncludes})
 
 	var raw json.RawMessage
 	if err := c.patch(req, &raw); err != nil {
@@ -295,7 +295,7 @@ func (c *Client) GetMealSitting(ctx context.Context, frameID, sittingID, date st
 	if err != nil {
 		return nil, fmt.Errorf("failed to create get meal sitting request: %w", err)
 	}
-	addQueryParams(req, map[string]string{"date_min": dateMin, "date_max": dateMax, "include": sittingIncludes})
+	addQueryParams(req, map[string]string{"date_min": dateMin, "date_max": dateMax, queryParamInclude: sittingIncludes})
 
 	var raw json.RawMessage
 	if err := c.get(req, &raw); err != nil {

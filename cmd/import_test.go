@@ -665,6 +665,42 @@ func TestImportCalendarEvents(t *testing.T) {
 	})
 }
 
+func TestImportCalendarEvents_SendsProfiles(t *testing.T) {
+	tests := []struct {
+		name    string
+		event   lib.CalendarEvent
+		wantIDs []any
+		wantID  string
+	}{
+		{name: "every profile of a multi-profile event", event: lib.CalendarEvent{Title: "Trip", CategoryID: "1", CategoryIDs: []string{"1", "2"}}, wantIDs: []any{"1", "2"}},
+		{name: "older export with only category_id", event: lib.CalendarEvent{Title: "Dentist", CategoryID: "3"}, wantID: "3"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var body map[string]any
+			client := newMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Errorf("decoding body: %v", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusCreated)
+				_, _ = w.Write([]byte(`{"data":{"id":"e1","type":"calendar_event","attributes":{"summary":"x"}}}`))
+			})
+			if total, failed := importCalendarEvents(context.Background(), client, []lib.CalendarEvent{tc.event}, nil); total != 1 || failed != 0 {
+				t.Fatalf("got total=%d failed=%d, want 1/0", total, failed)
+			}
+			ids, _ := body["category_ids"].([]any)
+			if !reflect.DeepEqual(ids, tc.wantIDs) {
+				t.Errorf("category_ids = %v, want %v", body["category_ids"], tc.wantIDs)
+			}
+			id, _ := body["category_id"].(string)
+			if id != tc.wantID {
+				t.Errorf("category_id = %q, want %q", id, tc.wantID)
+			}
+		})
+	}
+}
+
 func TestRunImport_AllSuccess(t *testing.T) {
 	client := newImportTestClient(t, nil)
 	data := ExportData{
