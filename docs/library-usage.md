@@ -131,6 +131,12 @@ for event := range poller.Events() {
 }
 ```
 
+### Calendar events and Profiles
+
+A calendar event can be assigned to several Profiles (category IDs, the same IDs as `ListCategories`). `ListCalendarEvents` requests `include=categories,calendar_account,event_notification_setting`, as the web app does, and `CalendarEvent.CategoryIDs` lists every assigned Profile; `CategoryID` is the first of them. To assign several Profiles when creating or updating, set `CalendarEventData.CategoryIDs`.
+
+`CalendarEvent.Source` tells where an event came from: `skylight` for events made on Skylight, `magic_import` for events imported by email, or the provider of a linked source calendar such as `google` (with `CalendarID` naming that calendar). `CreatedAt` and `UpdatedAt` are not sent by the calendar event endpoints and are normally empty.
+
 ### Assigning meals to Profiles
 
 Meals and Profiles (Calendar Plus) assigns Profiles (category IDs, the same IDs as `ListCategories`) to a meal **sitting**, not to a recipe. `MealSitting.ProfileIDs` is read from `relationships.profiles`. `ListMealSittings` requests `include=meal_category,meal_recipe,profiles`.
