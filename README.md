@@ -117,9 +117,12 @@ source <(skylight completion zsh)
 
 # fish
 skylight completion fish | source
+
+# PowerShell
+skylight completion powershell | Out-String | Invoke-Expression
 ```
 
-Add the appropriate line to your shell profile (`~/.bashrc`, `~/.zshrc`, or `~/.config/fish/config.fish`) for persistent completion. Tab-completes commands, subcommands, and enum flags like `--output` and `--status`.
+Add the appropriate line to your shell profile (`~/.bashrc`, `~/.zshrc`, `~/.config/fish/config.fish`, or PowerShell's `$PROFILE`) for persistent completion. Tab-completes commands, subcommands, and enum flags like `--output` and `--status`.
 
 ## Architecture
 

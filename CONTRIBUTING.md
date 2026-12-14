@@ -5,7 +5,7 @@ Thank you for your interest in contributing!
 ## Prerequisites
 
 - Go 1.27.x (`go.mod` is the source of truth; currently 1.27.0, toolchain 1.27.5)
-- `golangci-lint` — install via `go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest`
+- `golangci-lint` v2.14.0, the version CI pins in `.github/workflows/pre-main.yaml`. Install it with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0`. A newer version can pass locally and still fail in CI
 - `make` — used for all dev workflows
 
 ## Workflow
