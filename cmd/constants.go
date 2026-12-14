@@ -31,6 +31,7 @@ const (
 	subPoints        = "points"
 	subDate          = "date"
 	flagProfileID    = "profile-id"
+	flagCategoryID   = "category-id"
 	subTitle         = "title"
 	subType          = "type"
 	subDeleteItem    = "delete-item"

@@ -103,6 +103,14 @@ const CalendarEventTypeCountdown = "countdown"
 
 // CalendarEventData holds the event fields for create/update requests.
 // Field names match the Skylight API JSON field names.
+//
+// Profiles on update (verified live, API version 2026-10-15): CategoryIDs
+// replaces the event's whole set of profiles, and so does CategoryID, which
+// leaves just that one profile. Leaving both empty keeps the profiles as
+// they are. Set ClearCategories to remove every profile.
+//
+// The create and update responses carry only one profile. Use
+// GetCalendarEvent or ListCalendarEvents to read them all.
 type CalendarEventData struct {
 	Title       string `json:"summary,omitempty"`
 	Description string `json:"description,omitempty"`
@@ -110,18 +118,38 @@ type CalendarEventData struct {
 	EndAt       string `json:"ends_at,omitempty"`
 	AllDay      *bool  `json:"all_day,omitempty"`
 	Color       string `json:"color,omitempty"`
-	CategoryID  string `json:"category_id,omitempty"`
-	EmojiIcon   string `json:"emoji_icon,omitempty"`
+	// CategoryID assigns a single profile. On update it replaces every
+	// profile the event had. Prefer CategoryIDs.
+	CategoryID string `json:"category_id,omitempty"`
+	EmojiIcon  string `json:"emoji_icon,omitempty"`
 	// Kind is the event kind; the web app sends CalendarEventKindStandard.
 	Kind string `json:"kind,omitempty"`
-	// CategoryIDs assigns the event to profiles, as the web app does.
+	// CategoryIDs assigns the event to profiles, as the web app does. On
+	// update it replaces the event's profiles.
 	CategoryIDs []string `json:"category_ids,omitempty"`
+	// ClearCategories sends category_ids: [] to remove every profile from
+	// the event. It overrides CategoryID and CategoryIDs.
+	ClearCategories bool `json:"-"`
 	// CountdownEnabled turns the frame's countdown for this event on or off.
 	// nil leaves it unchanged on update.
 	CountdownEnabled *bool `json:"countdown_enabled,omitempty"`
 	// Deprecated: the API answers event_type "countdown" with HTTP 500. Use
 	// CountdownEnabled.
 	EventType string `json:"event_type,omitempty"`
+}
+
+// MarshalJSON sends an empty category_ids list when ClearCategories is set,
+// which omitempty would otherwise drop.
+func (d CalendarEventData) MarshalJSON() ([]byte, error) {
+	type plain CalendarEventData
+	if !d.ClearCategories {
+		return json.Marshal(plain(d))
+	}
+	d.CategoryID = ""
+	return json.Marshal(struct {
+		plain
+		CategoryIDs []string `json:"category_ids"`
+	}{plain(d), []string{}})
 }
 
 // calendarAPIResponse wraps the JSON-API envelope for calendar event list responses.

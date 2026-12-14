@@ -113,15 +113,14 @@ func TestCalendarListCmd_SendsDefaultRange(t *testing.T) {
 }
 
 func TestCalendarCreateCmd_WithColorAndCategory(t *testing.T) {
-	var gotColor, gotCatID string
+	var gotColor string
+	var body map[string]any
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/calendar_events") && r.Method == http.MethodPost:
-			var body map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
 				gotColor, _ = body["color"].(string)
-				gotCatID, _ = body["category_id"].(string)
 			}
 			fmt.Fprint(w, `{"data":{"id":"e1","type":"calendar_event","attributes":{"summary":"Dentist","color":"red","all_day":false},"relationships":{"categories":{"data":[{"id":"cat1","type":"category"}]}}}}`)
 		default:
@@ -129,10 +128,11 @@ func TestCalendarCreateCmd_WithColorAndCategory(t *testing.T) {
 		}
 	})
 	newCmdTestClient(t, handler)
-	orig := struct{ title, start, color, cat string }{calendarTitle, calendarStartAt, calendarColor, calendarCategoryID}
-	calendarTitle, calendarStartAt, calendarColor, calendarCategoryID = "Dentist", "2026-08-10T09:00:00Z", "red", "cat1"
+	origTitle, origStart, origColor, origCats := calendarTitle, calendarStartAt, calendarColor, calendarCategoryIDs
+	calendarTitle, calendarStartAt, calendarColor = "Dentist", "2026-08-10T09:00:00Z", "red"
+	calendarCategoryIDs = []string{"cat1", "", "cat2"}
 	t.Cleanup(func() {
-		calendarTitle, calendarStartAt, calendarColor, calendarCategoryID = orig.title, orig.start, orig.color, orig.cat
+		calendarTitle, calendarStartAt, calendarColor, calendarCategoryIDs = origTitle, origStart, origColor, origCats
 	})
 
 	captureStdout(func() {
@@ -143,8 +143,11 @@ func TestCalendarCreateCmd_WithColorAndCategory(t *testing.T) {
 	if gotColor != "red" {
 		t.Errorf("color in request body: want %q got %q", "red", gotColor)
 	}
-	if gotCatID != "cat1" {
-		t.Errorf("category_id in request body: want %q got %q", "cat1", gotCatID)
+	if got := fmt.Sprint(body["category_ids"]); got != "[cat1 cat2]" {
+		t.Errorf("category_ids in request body: want [cat1 cat2] got %s", got)
+	}
+	if _, ok := body["category_id"]; ok {
+		t.Errorf("category_id must not be sent: %v", body)
 	}
 }
 
@@ -234,15 +237,15 @@ func TestSourceCalendarsCmd(t *testing.T) {
 }
 
 func TestCalendarUpdateCmd_WithColorAndCategory(t *testing.T) {
-	var gotColor, gotCatID string
+	var gotColor string
+	var body map[string]any
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/event1") && r.Method == http.MethodPut:
-			var body map[string]any
+			body = nil
 			if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
 				gotColor, _ = body["color"].(string)
-				gotCatID, _ = body["category_id"].(string)
 			}
 			fmt.Fprint(w, `{"data":{"id":"event1","type":"calendar_event","attributes":{"summary":"Updated","all_day":false},"relationships":{"categories":{"data":[]}}}}`)
 		default:
@@ -251,9 +254,9 @@ func TestCalendarUpdateCmd_WithColorAndCategory(t *testing.T) {
 	})
 	newCmdTestClient(t, handler)
 
-	origID, origColor, origCat := calendarEventID, calendarColor, calendarCategoryID
-	calendarEventID, calendarColor, calendarCategoryID = "event1", "blue", "cat2"
-	t.Cleanup(func() { calendarEventID, calendarColor, calendarCategoryID = origID, origColor, origCat })
+	origID, origColor, origCats := calendarEventID, calendarColor, calendarCategoryIDs
+	calendarEventID, calendarColor = "event1", "blue"
+	t.Cleanup(func() { calendarEventID, calendarColor, calendarCategoryIDs = origID, origColor, origCats })
 
 	// pflag.Set() marks flags as permanently Changed on the shared singleton.
 	if err := calendarUpdateCmd.Flags().Set("color", "blue"); err != nil {
@@ -263,16 +266,31 @@ func TestCalendarUpdateCmd_WithColorAndCategory(t *testing.T) {
 		t.Fatalf("setting category-id flag: %v", err)
 	}
 
-	captureStdout(func() {
-		if err := calendarUpdateCmd.RunE(calendarUpdateCmd, nil); err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
-	})
+	run := func() {
+		captureStdout(func() {
+			if err := calendarUpdateCmd.RunE(calendarUpdateCmd, nil); err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+		})
+	}
+
+	calendarCategoryIDs = []string{"cat2", "cat3"}
+	run()
 	if gotColor != "blue" {
 		t.Errorf("color in PUT body: want %q got %q", "blue", gotColor)
 	}
-	if gotCatID != "cat2" {
-		t.Errorf("category_id in PUT body: want %q got %q", "cat2", gotCatID)
+	if got := fmt.Sprint(body["category_ids"]); got != "[cat2 cat3]" {
+		t.Errorf("category_ids in PUT body: want [cat2 cat3] got %s", got)
+	}
+	if _, ok := body["category_id"]; ok {
+		t.Errorf("category_id must not be sent: %v", body)
+	}
+
+	// --category-id= clears every profile with an explicit empty list.
+	calendarCategoryIDs = []string{""}
+	run()
+	if ids, ok := body["category_ids"].([]any); !ok || len(ids) != 0 {
+		t.Errorf("clearing: want category_ids: [] got %v", body)
 	}
 }
 
@@ -540,11 +558,11 @@ func TestCalendarUpdateCmd_EmojiIconOnlyWhenChanged(t *testing.T) {
 func TestCalendarCreateCountdownCmd_RequestShape(t *testing.T) {
 	var body map[string]any
 	newCmdTestClient(t, emojiCaptureHandler(http.MethodPost, &body))
-	origTitle, origDate, origCat := calendarTitle, calendarCountdownDate, calendarCategoryID
-	t.Cleanup(func() { calendarTitle, calendarCountdownDate, calendarCategoryID = origTitle, origDate, origCat })
+	origTitle, origDate, origCats := calendarTitle, calendarCountdownDate, calendarCategoryIDs
+	t.Cleanup(func() { calendarTitle, calendarCountdownDate, calendarCategoryIDs = origTitle, origDate, origCats })
 
-	for _, catID := range []string{"", "cat9"} {
-		calendarTitle, calendarCountdownDate, calendarCategoryID = "Trip", "2026-12-20", catID
+	for _, cats := range [][]string{nil, {"cat9"}, {"cat9", "cat10"}} {
+		calendarTitle, calendarCountdownDate, calendarCategoryIDs = "Trip", "2026-12-20", cats
 		captureStdout(func() {
 			if err := calendarCreateCountdownCmd.RunE(calendarCreateCountdownCmd, nil); err != nil {
 				t.Errorf("unexpected error: %v", err)
@@ -556,18 +574,18 @@ func TestCalendarCreateCountdownCmd_RequestShape(t *testing.T) {
 		}
 		for k, v := range want {
 			if body[k] != v {
-				t.Errorf("category %q: body[%s] = %v, want %v", catID, k, body[k], v)
+				t.Errorf("categories %v: body[%s] = %v, want %v", cats, k, body[k], v)
 			}
 		}
 		if _, ok := body["event_type"]; ok {
 			t.Errorf("event_type must not be sent: %v", body)
 		}
 		ids, present := body["category_ids"].([]any)
-		if catID == "" && present {
+		if len(cats) == 0 && present {
 			t.Errorf("category_ids sent without --category-id: %v", ids)
 		}
-		if catID != "" && (len(ids) != 1 || ids[0] != catID) {
-			t.Errorf("category_ids = %v, want [%s]", body["category_ids"], catID)
+		if len(cats) > 0 && fmt.Sprint(ids) != fmt.Sprint(cats) {
+			t.Errorf("category_ids = %v, want %v", body["category_ids"], cats)
 		}
 	}
 }

@@ -16,6 +16,25 @@ skylight calendar create \
   --category-id 6750876
 ```
 
+## Assign an event to several profiles
+
+Repeat `--category-id`, or pass a comma-separated list. Profile IDs come from `skylight profile list`.
+
+```bash
+skylight calendar create \
+  --title "Family dinner" \
+  --start-at "2026-06-28T18:00:00" \
+  --end-at "2026-06-28T19:30:00" \
+  --category-id 6750876,6750877
+```
+
+On `update`, `--category-id` replaces the event's profiles, and `--category-id=` removes them all:
+
+```bash
+skylight calendar update --event-id EVENT_ID --category-id 6750876 --category-id 6750878
+skylight calendar update --event-id EVENT_ID --category-id=
+```
+
 ## Add an all-day event
 
 ```bash
