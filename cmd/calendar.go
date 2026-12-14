@@ -17,7 +17,7 @@ var (
 	calendarEndAt         string
 	calendarAllDay        bool
 	calendarColor         string
-	calendarCategoryID    string
+	calendarCategoryIDs   []string
 	calendarEmojiIcon     string
 	calendarWeekDate      string
 	calendarDayDate       string
@@ -102,13 +102,13 @@ var calendarCreateCmd = &cobra.Command{
 
 		allDay := calendarAllDay
 		event, err := client.CreateCalendarEvent(cmd.Context(), frameID, lib.CalendarEventData{
-			Title:      calendarTitle,
-			StartAt:    calendarStartAt,
-			EndAt:      calendarEndAt,
-			AllDay:     &allDay,
-			Color:      calendarColor,
-			CategoryID: calendarCategoryID,
-			EmojiIcon:  calendarEmojiIcon,
+			Title:       calendarTitle,
+			StartAt:     calendarStartAt,
+			EndAt:       calendarEndAt,
+			AllDay:      &allDay,
+			Color:       calendarColor,
+			CategoryIDs: cleanIDs(calendarCategoryIDs),
+			EmojiIcon:   calendarEmojiIcon,
 		})
 		if err != nil {
 			return fmt.Errorf("creating calendar event: %w", err)
@@ -231,8 +231,10 @@ var calendarUpdateCmd = &cobra.Command{
 		if cmd.Flags().Changed("color") {
 			data.Color = calendarColor
 		}
-		if cmd.Flags().Changed("category-id") {
-			data.CategoryID = calendarCategoryID
+		if cmd.Flags().Changed(flagCategoryID) {
+			// Replaces the event's profiles; an empty list clears them.
+			data.CategoryIDs = cleanIDs(calendarCategoryIDs)
+			data.ClearCategories = len(data.CategoryIDs) == 0
 		}
 		if cmd.Flags().Changed(flagEmojiIcon) {
 			data.EmojiIcon = calendarEmojiIcon
@@ -286,7 +288,7 @@ const flagCountdown = "countdown"
 // event_type:"countdown" form gets an HTTP 500 from the API (#595).
 func countdownEventData() lib.CalendarEventData {
 	allDay, countdown := true, true
-	data := lib.CalendarEventData{
+	return lib.CalendarEventData{
 		Title:            calendarTitle,
 		StartAt:          calendarCountdownDate,
 		EndAt:            calendarCountdownDate,
@@ -294,11 +296,8 @@ func countdownEventData() lib.CalendarEventData {
 		EmojiIcon:        calendarEmojiIcon,
 		Kind:             lib.CalendarEventKindStandard,
 		CountdownEnabled: &countdown,
+		CategoryIDs:      cleanIDs(calendarCategoryIDs),
 	}
-	if calendarCategoryID != "" {
-		data.CategoryIDs = []string{calendarCategoryID}
-	}
-	return data
 }
 
 var calendarSourceEnableCmd = &cobra.Command{
@@ -511,7 +510,7 @@ func init() {
 	calendarCreateCmd.Flags().StringVar(&calendarEndAt, "end-at", "", "Event end time")
 	calendarCreateCmd.Flags().BoolVar(&calendarAllDay, "all-day", false, "All day event")
 	calendarCreateCmd.Flags().StringVar(&calendarColor, "color", "", "Event color")
-	calendarCreateCmd.Flags().StringVar(&calendarCategoryID, "category-id", "", "Category ID to assign to this event")
+	calendarCreateCmd.Flags().StringSliceVar(&calendarCategoryIDs, flagCategoryID, nil, "Profile (category) ID; repeatable or comma-separated (see \"skylight profile list\")")
 	calendarCreateCmd.Flags().StringVar(&calendarEmojiIcon, flagEmojiIcon, "", "Emoji shown with the event (e.g. on Buddy)")
 	markFlagRequired(calendarCreateCmd, subTitle)
 	markFlagRequired(calendarCreateCmd, "start-at")
@@ -522,7 +521,7 @@ func init() {
 	calendarUpdateCmd.Flags().StringVar(&calendarEndAt, "end-at", "", "Event end time")
 	calendarUpdateCmd.Flags().BoolVar(&calendarAllDay, "all-day", false, "All day event")
 	calendarUpdateCmd.Flags().StringVar(&calendarColor, "color", "", "Event color")
-	calendarUpdateCmd.Flags().StringVar(&calendarCategoryID, "category-id", "", "Category ID to assign to this event")
+	calendarUpdateCmd.Flags().StringSliceVar(&calendarCategoryIDs, flagCategoryID, nil, "Profile (category) IDs; replaces the event's profiles, --category-id= clears them (repeatable or comma-separated)")
 	calendarUpdateCmd.Flags().BoolVar(&calendarCountdown, flagCountdown, false, "Show a countdown to this event on the frame (--countdown=false turns it off)")
 	calendarUpdateCmd.Flags().StringVar(&calendarEmojiIcon, flagEmojiIcon, "", "Emoji shown with the event (e.g. on Buddy)")
 	markFlagRequired(calendarUpdateCmd, "event-id")
@@ -535,7 +534,7 @@ func init() {
 	calendarCreateCountdownCmd.Flags().StringVar(&calendarTitle, subTitle, "", "Countdown event title")
 	calendarCreateCountdownCmd.Flags().StringVar(&calendarCountdownDate, subDate, "", "Target date (YYYY-MM-DD)")
 	calendarCreateCountdownCmd.Flags().StringVar(&calendarEmojiIcon, flagEmojiIcon, "", "Emoji shown with the countdown")
-	calendarCreateCountdownCmd.Flags().StringVar(&calendarCategoryID, "category-id", "", "Profile (category) ID the countdown belongs to")
+	calendarCreateCountdownCmd.Flags().StringSliceVar(&calendarCategoryIDs, flagCategoryID, nil, "Profile (category) ID; repeatable or comma-separated (see \"skylight profile list\")")
 	markFlagRequired(calendarCreateCountdownCmd, subTitle)
 	markFlagRequired(calendarCreateCountdownCmd, subDate)
 

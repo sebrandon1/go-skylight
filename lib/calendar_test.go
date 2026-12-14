@@ -746,3 +746,28 @@ func TestListCalendarEvents_MultipleProfilesAndAttributes(t *testing.T) {
 		t.Errorf("unassigned event: CategoryIDs = %v, CategoryID = %q, want none", unassigned.CategoryIDs, unassigned.CategoryID)
 	}
 }
+
+func TestCalendarEventData_MarshalCategories(t *testing.T) {
+	tests := []struct {
+		name string
+		data CalendarEventData
+		want string
+	}{
+		{"unset leaves profiles alone", CalendarEventData{Title: "Trip"}, `{"summary":"Trip"}`},
+		{"several profiles", CalendarEventData{CategoryIDs: []string{"1", "2"}}, `{"category_ids":["1","2"]}`},
+		{"single legacy profile", CalendarEventData{CategoryID: "1"}, `{"category_id":"1"}`},
+		{"clear", CalendarEventData{Title: "Trip", ClearCategories: true}, `{"summary":"Trip","category_ids":[]}`},
+		{"clear overrides IDs", CalendarEventData{CategoryID: "1", CategoryIDs: []string{"2"}, ClearCategories: true}, `{"category_ids":[]}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := json.Marshal(tt.data)
+			if err != nil {
+				t.Fatalf("marshal: %v", err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("got %s, want %s", got, tt.want)
+			}
+		})
+	}
+}

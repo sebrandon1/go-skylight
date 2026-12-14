@@ -133,7 +133,7 @@ for event := range poller.Events() {
 
 ### Calendar events and Profiles
 
-A calendar event can be assigned to several Profiles (category IDs, the same IDs as `ListCategories`). `ListCalendarEvents` requests `include=categories,calendar_account,event_notification_setting`, as the web app does, and `CalendarEvent.CategoryIDs` lists every assigned Profile; `CategoryID` is the first of them. To assign several Profiles when creating or updating, set `CalendarEventData.CategoryIDs`.
+A calendar event can be assigned to several Profiles (category IDs, the same IDs as `ListCategories`). `ListCalendarEvents` requests `include=categories,calendar_account,event_notification_setting`, as the web app does, and `CalendarEvent.CategoryIDs` lists every assigned Profile; `CategoryID` is the first of them. To assign several Profiles when creating or updating, set `CalendarEventData.CategoryIDs`. On update, `CategoryIDs` replaces the event's Profiles, and so does a single `CategoryID`, which leaves only that one Profile. Leave both empty to keep the Profiles as they are, or set `ClearCategories` to remove them all. The create and update responses carry only one Profile, so read the event back with `GetCalendarEvent` to see them all.
 
 `CalendarEvent.Source` tells where an event came from: `skylight` for events made on Skylight, `magic_import` for events imported by email, or the provider of a linked source calendar such as `google` (with `CalendarID` naming that calendar). `CreatedAt` and `UpdatedAt` are not sent by the calendar event endpoints and are normally empty.
 
