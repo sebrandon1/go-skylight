@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Calendar events assigned to several Profiles: `CalendarEvent.CategoryIDs` lists all of them, and `import` restores all of them. Calendar events also expose `Location`, `Timezone`, `Status`, `Kind`, `Source`, `CalendarID`, `OwnerEmail`, `UID`, `InvitedEmails`, `Recurring`, `RRule`, `MasterEventID` and `Editable` (#607)
+- `--category-id` on `calendar create`, `create-countdown` and `update` is repeatable and comma-separated, assigning an event to several Profiles. On `update` it replaces the event's Profiles, and `--category-id=` clears them. `CalendarEventData.ClearCategories` sends `category_ids: []` (#612)
+
+### Changed
+- `calendar create` and `update` send `category_ids` instead of the single `category_id`. Through the API, a single `category_id` on update also replaced every Profile the event had (#612)
+
+### Fixed
+- `ListCalendarEvents` (and so `GetCalendarEvent`) now requests `include=categories,calendar_account,event_notification_setting` like the web app. With it the API returns every Profile assigned to an event, not just one (#607)
+
+## [v0.2.13] - 2026-12-11
+
+### Added
+- A regression test that guards post-quantum TLS key exchange (X25519MLKEM768) on the API client (#605)
+
+### Changed
+- Go toolchain bumped to 1.27.5 (#611)
+- `govulncheck` bumped to v1.10.0 (#599); `spf13/pflag` bumped to 1.1.0 (#603); `go-toolbox` bumped to 0.1.4 (#608)
+
+### Fixed
+- `calendar get` no longer always returns "not found". The API has no single-event endpoint, so `GetCalendarEvent` searches events from two years ago to three years ahead (#602)
+- Required flags given an empty or whitespace value (for example `--chore-id ""`) are now rejected before login, naming each flag, instead of producing a malformed request (#602)
+
+## [v0.2.12] - 2026-11-24
+
+### Fixed
+- `calendar create-countdown` no longer fails with HTTP 500. It sends a standard all-day event with `countdown_enabled: true`, like the web app. `calendar update --countdown=true|false` toggles it, and every event reports `countdown_enabled`. `CalendarEventTypeCountdown` is deprecated (#598)
+- `chore complete` and `chore skip` on a routine occurrence ID without a time suffix no longer fail with 422 "instance_time can't be blank". The time slot is looked up from the occurrence (#597)
+
+## [v0.2.11] - 2026-11-17
+
+### Added
 - `chore all` (alias `task all`): the All Tasks view, one entry per series bucketed late/today/today_timed/any_day/future; `ListAllTasks` (#586)
 - `routine habits`: habit-tracked routines with current/longest streak and weekly progress; `Chore.Habit`/`Routine.Habit` and `ListHabits` (#587)
 - `chore create/update --due-time HH:MM` and `chore notifications show|set` for frame-wide task due/completed notifications; `GetTaskNotificationSettings`, `UpdateTaskNotificationSettings`, `ValidateStartTime` (#588)
@@ -13,11 +44,10 @@ All notable changes to this project will be documented in this file.
 - `import` into a different frame remaps people by label (including meal-sitting profiles) and links sittings to the recipes created in that run (#591)
 - `--profile-id` on `meal create-sitting`, `update-sitting` and `sittings`: assign meals to household profiles; `MealSitting.ProfileIDs` (#592)
 - `addon settings` / `addon set`: the household add-on switches (Disney Mode); `GetHouseholdConfig`, `UpdateHouseholdConfig` (#593)
-- Calendar events assigned to several Profiles: `CalendarEvent.CategoryIDs` lists all of them, and `import` restores all of them. Calendar events also expose `Location`, `Timezone`, `Status`, `Kind`, `Source`, `CalendarID`, `OwnerEmail`, `UID`, `InvitedEmails`, `Recurring`, `RRule`, `MasterEventID` and `Editable`
 
 ### Changed
-- Default API version bumped from `2026-08-05` to `2026-10-15`, the version Skylight's own web app sends. `SendMessage` now sends `all_devices: true`, which that version requires
-- Go toolchain bumped to 1.27.4 to fix GO-2026-6859 (net/http MaxBytesReader race)
+- Default API version bumped from `2026-08-05` to `2026-10-15`, the version Skylight's own web app sends. `SendMessage` now sends `all_devices: true`, which that version requires (#575)
+- Go toolchain bumped to 1.27.4 to fix GO-2026-6859 (net/http MaxBytesReader race) (#583)
 
 ### Fixed
 - `list update-item` and `grocery update-item`: `--completed=false` alongside other flags is no longer silently dropped. `ListItemData.Completed` is now `*bool` — nil leaves the status unchanged, `&true` completes, `&false` un-completes. **Breaking**: library callers that set `Completed: true` must change to `Completed: &trueVar` (#577)
@@ -25,7 +55,6 @@ All notable changes to this project will be documented in this file.
 - `ListPhotos` no longer returns a `next_page_token` after the last page (the API sends one on empty pages). Callers can now stop on `next == ""` without also checking `len(page) == 0` (#578)
 - `RewardsPoller`: fixed a lifecycle hang on stop and a panic (#576)
 - Calendar events now report their profile as `category_id` (the API sends a to-one `category` relationship) (#590)
-- `ListCalendarEvents` (and so `GetCalendarEvent`) now requests `include=categories,calendar_account,event_notification_setting` like the web app. With it the API returns every Profile assigned to an event, not just one
 - `meal get-sitting`, `update-sitting` and `sitting-recipe` no longer 404: they act on one dated occurrence and require `--date`. **Breaking**: `GetMealSitting`, `UpdateMealSitting` and `GetSittingRecipe` take a date argument (#592)
 
 ## [v0.2.10] - 2026-11-10

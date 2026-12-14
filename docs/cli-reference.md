@@ -371,7 +371,7 @@ skylight import --file PATH [--dry-run] [--resources all] [--skip-existing]
 
 ## Shell Completion
 
-Cobra auto-generates shell completion scripts for bash, zsh, and fish. Enable completion once by adding the appropriate line to your shell profile:
+Cobra auto-generates shell completion scripts for bash, zsh, fish, and PowerShell. Enable completion once by adding the appropriate line to your shell profile:
 
 ```bash
 # bash (~/.bashrc or ~/.bash_profile)
@@ -382,6 +382,9 @@ source <(skylight completion zsh)
 
 # fish (~/.config/fish/config.fish)
 skylight completion fish | source
+
+# PowerShell ($PROFILE)
+skylight completion powershell | Out-String | Invoke-Expression
 ```
 
 After sourcing, tab-complete commands, subcommands, and enum flags like `--output` and `--status`.

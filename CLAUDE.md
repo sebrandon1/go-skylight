@@ -34,7 +34,7 @@ main.go                       # Entrypoint, sets Version, calls cmd.Execute()
 cmd/                           # Cobra command definitions
   root.go                      # Root command, persistent flags (--email, --password, --token, --user-id, --frame-id, --config, --refresh-token, --device-fingerprint, --output, --quiet), version
   constants.go                 # Shared config-key names and subcommand strings
-  completion.go                # Shell completion command (bash/zsh/fish)
+  completion.go                # Shell completion command (bash/zsh/fish/powershell)
   session.go                   # login command (with --save flag for config file)
   config.go                    # Config file loading/saving (~/.skylight/config)
   configcmd.go                 # config show|get|set|unset|edit subcommands
@@ -163,7 +163,7 @@ SKYLIGHT_QUIET=false
 - `bounty create|list|update|delete` -- Chore + reward pairs
 - `rotation create` -- Rotating chore assignments
 - `template save|apply|list|delete` -- Named chore+reward templates (stored in `~/.skylight/templates/`)
-- `completion bash|zsh|fish` -- Generate shell completion scripts
+- `completion bash|zsh|fish|powershell` -- Generate shell completion scripts
 - `config show|get|set|unset|edit` -- View and modify the local configuration file
 - `task all` -- alias for `chore all`
 
