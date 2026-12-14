@@ -43,9 +43,7 @@ func forEachCategoryRef(data *ExportData, want map[string]bool, fn func(*string)
 		}
 	}
 	if want[exportResourceCalendar] {
-		for i := range data.CalendarEvents {
-			fn(&data.CalendarEvents[i].CategoryID)
-		}
+		forEachEventProfileRef(data.CalendarEvents, fn)
 	}
 	if shouldImportBounties(want) {
 		for i := range data.Bounties {
@@ -55,6 +53,17 @@ func forEachCategoryRef(data *ExportData, want map[string]bool, fn func(*string)
 	}
 	if want[exportResourceSittings] {
 		forEachSittingProfileRef(data.MealSittings, fn)
+	}
+}
+
+// forEachEventProfileRef calls fn with a pointer to every profile ID
+// assigned to the given calendar events.
+func forEachEventProfileRef(events []lib.CalendarEvent, fn func(*string)) {
+	for i := range events {
+		fn(&events[i].CategoryID)
+		for j := range events[i].CategoryIDs {
+			fn(&events[i].CategoryIDs[j])
+		}
 	}
 }
 
@@ -79,6 +88,9 @@ func remapCategories(data ExportData, want map[string]bool, mapping map[string]s
 	data.MealSittings = slices.Clone(data.MealSittings)
 	for i := range data.MealSittings { // ProfileIDs is rewritten in place, so copy it too
 		data.MealSittings[i].ProfileIDs = slices.Clone(data.MealSittings[i].ProfileIDs)
+	}
+	for i := range data.CalendarEvents { // likewise CategoryIDs
+		data.CalendarEvents[i].CategoryIDs = slices.Clone(data.CalendarEvents[i].CategoryIDs)
 	}
 	forEachCategoryRef(&data, want, func(id *string) {
 		if n, ok := mapping[*id]; ok {

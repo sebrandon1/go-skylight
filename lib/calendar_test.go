@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -81,6 +82,9 @@ func TestListCalendarEvents(t *testing.T) {
 				}
 				if tc.timezone != "" && q.Get("timezone") != tc.timezone {
 					t.Errorf("timezone: want %q got %q", tc.timezone, q.Get("timezone"))
+				}
+				if q.Get("include") != calendarEventsInclude {
+					t.Errorf("include: want %q got %q", calendarEventsInclude, q.Get("include"))
 				}
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(tc.status)
@@ -678,5 +682,67 @@ func TestUpdateCalendarEvent_CountdownOmittedWhenNil(t *testing.T) {
 	}
 	if v, ok := body["countdown_enabled"]; !ok || v != false {
 		t.Errorf("countdown_enabled = %v (present %v), want false", v, ok)
+	}
+}
+
+// TestListCalendarEvents_MultipleProfilesAndAttributes uses an event shaped
+// like a live API 2026-10-15 response (include=categories): a to-many
+// "categories" relationship and null for unset attributes.
+func TestListCalendarEvents_MultipleProfilesAndAttributes(t *testing.T) {
+	const response = `{"data":[` +
+		`{"id":"1","type":"calendar_event","attributes":{"summary":"Family trip","starts_at":"2026-12-20T00:00:00.000Z","ends_at":"2026-12-27T00:00:00.000Z","all_day":true,` +
+		`"description":null,"location":"Orlando, FL","timezone":"America/Chicago","status":"approved","kind":"standard","source":"skylight","calendar_id":null,` +
+		`"owner_email":"owner@example.com","uid":"abc123@ourskylight.com","invited_emails":null,"recurring":true,"rrule":["RRULE:FREQ=YEARLY"],` +
+		`"master_event_id":null,"editable":true,"emoji_icon":null,"countdown_enabled":false,"lat":28.4,"lng":-81.5},` +
+		`"relationships":{"categories":{"data":[{"id":"c1","type":"category"},{"id":"c2","type":"category"},{"id":"c3","type":"category"},{"id":"c4","type":"category"}]},` +
+		`"calendar_account":{"data":null},"event_notification_setting":{"data":null}}},` +
+		`{"id":"2","type":"calendar_event","attributes":{"summary":"Dentist","source":"google","calendar_id":"cal9","invited_emails":["a@example.com"]},` +
+		`"relationships":{"category":{"data":{"id":"c2","type":"category"}}}},` +
+		`{"id":"3","type":"calendar_event","attributes":{"summary":"Unassigned"},"relationships":{"categories":{"data":[]}}}` +
+		`]}`
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(response))
+	}))
+	defer srv.Close()
+
+	client, _ := NewClientWithToken("u", "t", WithBaseURL(srv.URL+"/api"))
+	events, err := client.ListCalendarEvents(context.Background(), "frame1", "", "", "")
+	if err != nil {
+		t.Fatalf("ListCalendarEvents: %v", err)
+	}
+	if len(events) != 3 {
+		t.Fatalf("got %d events, want 3", len(events))
+	}
+
+	trip := events[0]
+	if want := []string{"c1", "c2", "c3", "c4"}; !reflect.DeepEqual(trip.CategoryIDs, want) {
+		t.Errorf("CategoryIDs = %v, want %v", trip.CategoryIDs, want)
+	}
+	if trip.CategoryID != "c1" {
+		t.Errorf("CategoryID = %q, want first of CategoryIDs (c1)", trip.CategoryID)
+	}
+	wantTrip := CalendarEvent{
+		ID: "1", Title: "Family trip", StartAt: "2026-12-20T00:00:00.000Z", EndAt: "2026-12-27T00:00:00.000Z", AllDay: true,
+		CategoryID: "c1", CategoryIDs: []string{"c1", "c2", "c3", "c4"},
+		Location: "Orlando, FL", Timezone: "America/Chicago", Status: "approved", Kind: CalendarEventKindStandard,
+		Source: "skylight", OwnerEmail: "owner@example.com", UID: "abc123@ourskylight.com",
+		Recurring: true, RRule: []string{"RRULE:FREQ=YEARLY"}, Editable: true,
+	}
+	if !reflect.DeepEqual(trip, wantTrip) {
+		t.Errorf("event 1 =\n %+v\nwant\n %+v", trip, wantTrip)
+	}
+
+	dentist := events[1]
+	if !reflect.DeepEqual(dentist.CategoryIDs, []string{"c2"}) || dentist.CategoryID != "c2" {
+		t.Errorf("to-one category: CategoryIDs = %v, CategoryID = %q, want [c2] and c2", dentist.CategoryIDs, dentist.CategoryID)
+	}
+	if dentist.Source != "google" || dentist.CalendarID != "cal9" || !reflect.DeepEqual(dentist.InvitedEmails, []string{"a@example.com"}) {
+		t.Errorf("event 2 source fields = %q %q %v", dentist.Source, dentist.CalendarID, dentist.InvitedEmails)
+	}
+
+	if unassigned := events[2]; unassigned.CategoryIDs != nil || unassigned.CategoryID != "" {
+		t.Errorf("unassigned event: CategoryIDs = %v, CategoryID = %q, want none", unassigned.CategoryIDs, unassigned.CategoryID)
 	}
 }

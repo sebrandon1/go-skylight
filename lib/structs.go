@@ -49,12 +49,46 @@ type CalendarEvent struct {
 	EndAt       string `json:"ends_at,omitempty"`
 	AllDay      bool   `json:"all_day"`
 	Color       string `json:"color,omitempty"`
-	CategoryID  string `json:"category_id,omitempty"`
-	EmojiIcon   string `json:"emoji_icon,omitempty"`
+	// CategoryID is the first entry of CategoryIDs, kept for callers that
+	// only handle one profile. Use CategoryIDs for events assigned to
+	// several profiles.
+	CategoryID string `json:"category_id,omitempty"`
+	// CategoryIDs lists every profile (category) the event is assigned to.
+	CategoryIDs []string `json:"category_ids,omitempty"`
+	EmojiIcon   string   `json:"emoji_icon,omitempty"`
+	Location    string   `json:"location,omitempty"`
+	// Timezone is the event's own IANA zone, when the API sends one.
+	Timezone string `json:"timezone,omitempty"`
+	// Status is the event's status, e.g. "approved".
+	Status string `json:"status,omitempty"`
+	// Kind is the event kind, e.g. CalendarEventKindStandard.
+	Kind string `json:"kind,omitempty"`
+	// Source is where the event came from: "skylight" for events made on
+	// Skylight, "magic_import" for events imported by email, or the
+	// provider of a linked source calendar, e.g. "google".
+	Source string `json:"source,omitempty"`
+	// CalendarID is the linked source calendar the event came from; empty
+	// for events made on Skylight.
+	CalendarID string `json:"calendar_id,omitempty"`
+	// OwnerEmail is the email address of the event's owner.
+	OwnerEmail string `json:"owner_email,omitempty"`
+	// UID is the event's iCalendar UID.
+	UID           string   `json:"uid,omitempty"`
+	InvitedEmails []string `json:"invited_emails,omitempty"`
+	Recurring     bool     `json:"recurring"`
+	// RRule holds the recurrence rule lines of a recurring event.
+	RRule []string `json:"rrule,omitempty"`
+	// MasterEventID is set on an occurrence of a recurring event and
+	// names the event it repeats.
+	MasterEventID string `json:"master_event_id,omitempty"`
+	// Editable reports whether the current user may change the event.
+	Editable bool `json:"editable"`
 	// CountdownEnabled is true when the frame shows a countdown to the event.
-	CountdownEnabled bool   `json:"countdown_enabled"`
-	CreatedAt        string `json:"created_at,omitempty"`
-	UpdatedAt        string `json:"updated_at,omitempty"`
+	CountdownEnabled bool `json:"countdown_enabled"`
+	// CreatedAt and UpdatedAt are not sent by the calendar_events endpoints
+	// as of API version 2026-10-15, so they are normally empty.
+	CreatedAt string `json:"created_at,omitempty"`
+	UpdatedAt string `json:"updated_at,omitempty"`
 }
 
 // CalendarEventKindStandard is the kind the Skylight web app sends for
@@ -104,20 +138,36 @@ type calendarAPISingleResponse struct {
 type calendarAPIEntry struct {
 	ID         string `json:"id"`
 	Attributes struct {
-		Summary          string `json:"summary"`
-		Description      string `json:"description"`
-		StartsAt         string `json:"starts_at"`
-		EndsAt           string `json:"ends_at"`
-		AllDay           bool   `json:"all_day"`
-		Color            string `json:"color"`
-		EmojiIcon        string `json:"emoji_icon"`
-		CountdownEnabled bool   `json:"countdown_enabled"`
-		CreatedAt        string `json:"created_at"`
-		UpdatedAt        string `json:"updated_at"`
+		Summary          string   `json:"summary"`
+		Description      string   `json:"description"`
+		StartsAt         string   `json:"starts_at"`
+		EndsAt           string   `json:"ends_at"`
+		AllDay           bool     `json:"all_day"`
+		Color            string   `json:"color"`
+		EmojiIcon        string   `json:"emoji_icon"`
+		Location         string   `json:"location"`
+		Timezone         string   `json:"timezone"`
+		Status           string   `json:"status"`
+		Kind             string   `json:"kind"`
+		Source           string   `json:"source"`
+		CalendarID       string   `json:"calendar_id"`
+		OwnerEmail       string   `json:"owner_email"`
+		UID              string   `json:"uid"`
+		InvitedEmails    []string `json:"invited_emails"`
+		Recurring        bool     `json:"recurring"`
+		RRule            []string `json:"rrule"`
+		MasterEventID    string   `json:"master_event_id"`
+		Editable         bool     `json:"editable"`
+		CountdownEnabled bool     `json:"countdown_enabled"`
+		CreatedAt        string   `json:"created_at"`
+		UpdatedAt        string   `json:"updated_at"`
 	} `json:"attributes"`
 	Relationships struct {
-		// The live API sends a to-one "category" relationship; the to-many
-		// "categories" form is still accepted as a fallback.
+		// With include=categories (what ListCalendarEvents sends, as the
+		// web app does) the API answers with a to-many "categories"
+		// relationship listing every assigned profile. Without it,
+		// responses have been seen to carry a to-one "category" instead;
+		// that form is still accepted.
 		Category struct {
 			Data *apiRelationshipData `json:"data"`
 		} `json:"category"`
@@ -137,14 +187,33 @@ func (e *calendarAPIEntry) toCalendarEvent() CalendarEvent {
 		AllDay:           e.Attributes.AllDay,
 		Color:            e.Attributes.Color,
 		EmojiIcon:        e.Attributes.EmojiIcon,
+		Location:         e.Attributes.Location,
+		Timezone:         e.Attributes.Timezone,
+		Status:           e.Attributes.Status,
+		Kind:             e.Attributes.Kind,
+		Source:           e.Attributes.Source,
+		CalendarID:       e.Attributes.CalendarID,
+		OwnerEmail:       e.Attributes.OwnerEmail,
+		UID:              e.Attributes.UID,
+		InvitedEmails:    e.Attributes.InvitedEmails,
+		Recurring:        e.Attributes.Recurring,
+		RRule:            e.Attributes.RRule,
+		MasterEventID:    e.Attributes.MasterEventID,
+		Editable:         e.Attributes.Editable,
 		CountdownEnabled: e.Attributes.CountdownEnabled,
 		CreatedAt:        e.Attributes.CreatedAt,
 		UpdatedAt:        e.Attributes.UpdatedAt,
 	}
-	if d := e.Relationships.Category.Data; d != nil {
-		ev.CategoryID = d.ID
-	} else if len(e.Relationships.Categories.Data) > 0 {
-		ev.CategoryID = e.Relationships.Categories.Data[0].ID
+	if refs := e.Relationships.Categories.Data; len(refs) > 0 {
+		ev.CategoryIDs = make([]string, len(refs))
+		for i, r := range refs {
+			ev.CategoryIDs[i] = r.ID
+		}
+	} else if d := e.Relationships.Category.Data; d != nil {
+		ev.CategoryIDs = []string{d.ID}
+	}
+	if len(ev.CategoryIDs) > 0 {
+		ev.CategoryID = ev.CategoryIDs[0]
 	}
 	return ev
 }

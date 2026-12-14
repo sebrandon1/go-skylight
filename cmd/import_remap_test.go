@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -307,6 +308,17 @@ func TestRemapCategories_SittingProfiles(t *testing.T) {
 	untouched := remapCategories(src, wantSet(exportResourceChores), map[string]string{"a": "A"})
 	if untouched.MealSittings[0].ProfileIDs[0] != "a" {
 		t.Error("sitting profiles remapped although sittings were not imported")
+	}
+}
+
+func TestRemapCategories_CalendarEventProfiles(t *testing.T) {
+	src := ExportData{CalendarEvents: []lib.CalendarEvent{{Title: "Trip", CategoryID: "a", CategoryIDs: []string{"a", "b"}}}}
+	got := remapCategories(src, wantSet(exportResourceCalendar), map[string]string{"a": "A", "b": "B"})
+	if e := got.CalendarEvents[0]; e.CategoryID != "A" || !reflect.DeepEqual(e.CategoryIDs, []string{"A", "B"}) {
+		t.Errorf("remapped event = %q %v, want A [A B]", e.CategoryID, e.CategoryIDs)
+	}
+	if ids := src.CalendarEvents[0].CategoryIDs; ids[0] != "a" || ids[1] != "b" {
+		t.Errorf("source CategoryIDs modified: %v", ids)
 	}
 }
 
