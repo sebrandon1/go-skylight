@@ -29,6 +29,7 @@ skylight import --file skylight-backup.json --dry-run
 ## What a restore recreates
 
 - Recurring chores come back as one chore per series with their original schedule, starting from the first exported occurrence on or after the day you import that isn't done yet. If the backup has none (for example, it's older than `--days`), the series starts on its latest exported occurrence, so past dates may show as late. Series that have already ended are skipped.
+- Recurring calendar events come back as one series with their original rule, starting from the earliest exported occurrence. A rule with a `COUNT` restarts its count from there. A single occurrence that was changed (moved or renamed) is skipped when its series is in the backup, so that date shows the series' usual occurrence instead. Location and time zone are restored.
 - One-off chores come back only if they were still pending. Completion history and streaks are not restored.
 - Lists come back with their items in order, including completed items and sections.
 - Rewards come back with their assignee, description and repeat-after-redeem setting. Backups from older versions don't record repeat-after-redeem, so their rewards come back as one-time.

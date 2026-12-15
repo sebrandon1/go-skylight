@@ -758,6 +758,8 @@ func TestCalendarEventData_MarshalCategories(t *testing.T) {
 		{"single legacy profile", CalendarEventData{CategoryID: "1"}, `{"category_id":"1"}`},
 		{"clear", CalendarEventData{Title: "Trip", ClearCategories: true}, `{"summary":"Trip","category_ids":[]}`},
 		{"clear overrides IDs", CalendarEventData{CategoryID: "1", CategoryIDs: []string{"2"}, ClearCategories: true}, `{"category_ids":[]}`},
+		{"location, timezone and rrule", CalendarEventData{Location: "Pool", Timezone: "America/Chicago", RRule: []string{"RRULE:FREQ=DAILY"}}, `{"location":"Pool","timezone":"America/Chicago","rrule":["RRULE:FREQ=DAILY"]}`},
+		{"clear keeps other fields", CalendarEventData{Location: "Pool", ClearCategories: true}, `{"location":"Pool","category_ids":[]}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

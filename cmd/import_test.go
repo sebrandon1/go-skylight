@@ -701,6 +701,84 @@ func TestImportCalendarEvents_SendsProfiles(t *testing.T) {
 	}
 }
 
+func TestImportCalendarEvents_SendsLocationAndRecurrence(t *testing.T) {
+	rrule := []string{"RRULE:FREQ=WEEKLY;BYDAY=MO"}
+	tests := []struct {
+		name      string
+		event     lib.CalendarEvent
+		wantRRule []any
+	}{
+		{name: "recurring event sends its rrule", event: lib.CalendarEvent{Title: "Swim", Location: "Pool", Timezone: "America/Chicago", Recurring: true, RRule: rrule}, wantRRule: []any{rrule[0]}},
+		{name: "rrule on a non-recurring event is not sent", event: lib.CalendarEvent{Title: "Swim", Location: "Pool", Timezone: "America/Chicago", RRule: rrule}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var body map[string]any
+			client := newMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Errorf("decoding body: %v", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusCreated)
+				_, _ = w.Write([]byte(`{"data":{"id":"e1","type":"calendar_event","attributes":{"summary":"x"}}}`))
+			})
+			if total, failed := importCalendarEvents(context.Background(), client, []lib.CalendarEvent{tc.event}, nil); total != 1 || failed != 0 {
+				t.Fatalf("got total=%d failed=%d, want 1/0", total, failed)
+			}
+			if body["location"] != "Pool" || body["timezone"] != "America/Chicago" {
+				t.Errorf("location, timezone = %v, %v; want Pool, America/Chicago", body["location"], body["timezone"])
+			}
+			got, _ := body["rrule"].([]any)
+			if !reflect.DeepEqual(got, tc.wantRRule) {
+				t.Errorf("rrule = %v, want %v", body["rrule"], tc.wantRRule)
+			}
+		})
+	}
+}
+
+func TestEventsToImport(t *testing.T) {
+	rrule := []string{"RRULE:FREQ=WEEKLY;BYDAY=MO"}
+	occ := func(id, start string) lib.CalendarEvent {
+		return lib.CalendarEvent{ID: id, Title: "Swim", StartAt: start, Recurring: true, RRule: rrule, UID: "abc123@google.com"}
+	}
+	changed := func(master string) lib.CalendarEvent {
+		return lib.CalendarEvent{ID: "9", Title: "Swim meet", StartAt: "2026-12-14T10:00:00-06:00", MasterEventID: master}
+	}
+	oneOff := lib.CalendarEvent{ID: "5", Title: "Dentist", StartAt: "2026-12-10T09:00:00-06:00"}
+	first := occ("100-1", "2026-12-07T09:00:00-06:00")
+	second := occ("100-2", "2026-12-14T09:00:00-06:00")
+	tests := []struct {
+		name   string
+		events []lib.CalendarEvent
+		want   []string // IDs kept, in order
+	}{
+		{name: "empty", events: nil, want: []string{}},
+		{name: "one-off events pass through", events: []lib.CalendarEvent{oneOff}, want: []string{"5"}},
+		{name: "series collapses to its first occurrence", events: []lib.CalendarEvent{first, oneOff, second}, want: []string{"100-1", "5"}},
+		{name: "earliest occurrence kept when listed out of order", events: []lib.CalendarEvent{second, first}, want: []string{"100-1"}},
+		{name: "unparsable start keeps the first seen", events: []lib.CalendarEvent{occ("100-1", "bad"), second}, want: []string{"100-1"}},
+		{name: "separate series kept apart", events: []lib.CalendarEvent{first, occ("200-1", "2026-12-08T09:00:00-06:00")}, want: []string{"100-1", "200-1"}},
+		{name: "ID without epoch suffix is the series ID", events: []lib.CalendarEvent{second, occ("100", "2026-12-07T09:00:00-06:00")}, want: []string{"100"}},
+		{name: "recurring events without an ID are not grouped", events: []lib.CalendarEvent{occ("", "2026-12-07T09:00:00-06:00"), occ("", "2026-12-14T09:00:00-06:00")}, want: []string{"", ""}},
+		{name: "recurring without rrule is not grouped", events: []lib.CalendarEvent{{ID: "100-1", Recurring: true}, {ID: "100-2", Recurring: true}}, want: []string{"100-1", "100-2"}},
+		{name: "changed occurrence of an exported series skipped by series ID", events: []lib.CalendarEvent{first, changed("100")}, want: []string{"100-1"}},
+		{name: "changed occurrence of an exported series skipped by UID", events: []lib.CalendarEvent{first, changed("abc123")}, want: []string{"100-1"}},
+		{name: "changed occurrence of a series not in the export kept", events: []lib.CalendarEvent{first, changed("777")}, want: []string{"100-1", "9"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := eventsToImport(tc.events)
+			ids := make([]string, len(got))
+			for i, e := range got {
+				ids[i] = e.ID
+			}
+			if !reflect.DeepEqual(ids, tc.want) {
+				t.Errorf("kept %q, want %q", ids, tc.want)
+			}
+		})
+	}
+}
+
 func TestRunImport_AllSuccess(t *testing.T) {
 	client := newImportTestClient(t, nil)
 	data := ExportData{
@@ -843,6 +921,30 @@ func TestImportCmd_DryRun(t *testing.T) {
 	})
 	if !strings.Contains(out, "Dry run") {
 		t.Errorf("expected dry run output, got: %s", out)
+	}
+}
+
+// A recurring series exported as three occurrences previews as one event.
+func TestImportCmd_DryRunCollapsesRecurringSeries(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "export.json")
+	occ := `{"id":"100-%d","summary":"Swim","starts_at":"2026-12-%02dT09:00:00-06:00","recurring":true,"rrule":["RRULE:FREQ=WEEKLY"]}`
+	data := fmt.Sprintf(`{"frame_id":"test-frame","calendar_events":[`+occ+`,`+occ+`,`+occ+`]}`, 1, 7, 2, 14, 3, 21)
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatalf("writing fixture: %v", err)
+	}
+	origFile, origResources, origDryRun, origFrameID := importFile, importResources, importDryRun, frameID
+	importFile, importResources, importDryRun, frameID = path, exportResourceCalendar, true, "test-frame"
+	t.Cleanup(func() {
+		importFile, importResources, importDryRun, frameID = origFile, origResources, origDryRun, origFrameID
+	})
+
+	out := captureStdout(func() {
+		if err := importCmd.RunE(importCmd, nil); err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+	})
+	if !strings.Contains(out, "calendar   1 items") {
+		t.Errorf("expected the series to preview as 1 item, got: %s", out)
 	}
 }
 

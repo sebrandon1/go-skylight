@@ -132,7 +132,13 @@ type CalendarEventData struct {
 	ClearCategories bool `json:"-"`
 	// CountdownEnabled turns the frame's countdown for this event on or off.
 	// nil leaves it unchanged on update.
-	CountdownEnabled *bool `json:"countdown_enabled,omitempty"`
+	CountdownEnabled *bool  `json:"countdown_enabled,omitempty"`
+	Location         string `json:"location,omitempty"`
+	// Timezone is the event's IANA zone, e.g. "America/Chicago".
+	Timezone string `json:"timezone,omitempty"`
+	// RRule makes the event recurring. Each entry is a recurrence line with
+	// its "RRULE:" prefix, as CalendarEvent.RRule returns it.
+	RRule []string `json:"rrule,omitempty"`
 	// Deprecated: the API answers event_type "countdown" with HTTP 500. Use
 	// CountdownEnabled.
 	EventType string `json:"event_type,omitempty"`
