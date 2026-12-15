@@ -105,6 +105,9 @@ remapped. --dry-run prints the mapping and any unmatched labels.`,
 			return err
 		}
 		want := toWantMap(resources)
+		if want[exportResourceCalendar] {
+			data.CalendarEvents = eventsToImport(data.CalendarEvents)
+		}
 
 		// Never before the export's own date: a machine clock behind the
 		// frame's would otherwise bring back series that ended the day before.
@@ -730,7 +733,10 @@ func importCalendarEvents(ctx context.Context, client *lib.Client, events []lib.
 		allDay := e.AllDay
 		data := lib.CalendarEventData{
 			Title: e.Title, Description: e.Description, StartAt: e.StartAt, EndAt: e.EndAt, AllDay: &allDay,
-			Color: e.Color,
+			Color: e.Color, Location: e.Location, Timezone: e.Timezone,
+		}
+		if e.Recurring {
+			data.RRule = e.RRule
 		}
 		// Restore every assigned profile; exports made before CategoryIDs
 		// existed only carry CategoryID.
@@ -745,6 +751,69 @@ func importCalendarEvents(ctx context.Context, client *lib.Client, events []lib.
 		}
 		return 1, 0
 	})
+}
+
+// eventsToImport collapses each recurring series in an export to one event.
+// The API lists a recurring event once per occurrence, with IDs of the form
+// "<series ID>-<start epoch>" and the series' rrule on each, so the earliest
+// exported occurrence is kept and recreated with that rrule. A series whose
+// rule uses COUNT restarts its count from that occurrence.
+//
+// A modified occurrence (MasterEventID set, not itself recurring) is dropped
+// when its series is in the export, since the recreated series already has an
+// event on that date. Its MasterEventID matches the series' iCalendar UID
+// without the "@domain" part (verified 2026-12-15 on a Google series).
+func eventsToImport(events []lib.CalendarEvent) []lib.CalendarEvent {
+	first := map[string]int{} // series ID -> index in events of its earliest occurrence
+	masters := map[string]bool{}
+	for i, e := range events {
+		id, ok := seriesID(e)
+		if !ok {
+			continue
+		}
+		if j, seen := first[id]; !seen || startsBefore(e.StartAt, events[j].StartAt) {
+			first[id] = i
+		}
+		masters[id] = true
+		if uid, _, _ := strings.Cut(e.UID, "@"); uid != "" {
+			masters[uid] = true
+		}
+	}
+	out := make([]lib.CalendarEvent, 0, len(events))
+	for i, e := range events {
+		if id, ok := seriesID(e); ok {
+			if first[id] == i {
+				out = append(out, e)
+			}
+			continue
+		}
+		if !e.Recurring && masters[e.MasterEventID] {
+			fmt.Fprintf(os.Stderr, "Skipping changed occurrence %q of a recurring series\n", e.Title)
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
+// seriesID returns the series an occurrence of a recurring event belongs to.
+// ok is false for events that do not recur or have no ID to group by.
+func seriesID(e lib.CalendarEvent) (id string, ok bool) {
+	if !e.Recurring || len(e.RRule) == 0 || e.ID == "" {
+		return "", false
+	}
+	if i := strings.LastIndexByte(e.ID, '-'); i > 0 {
+		return e.ID[:i], true
+	}
+	return e.ID, true
+}
+
+// startsBefore reports whether start time a is earlier than b. Unparsable
+// times compare as not earlier, so the first one seen is kept.
+func startsBefore(a, b string) bool {
+	ta, errA := time.Parse(time.RFC3339, a)
+	tb, errB := time.Parse(time.RFC3339, b)
+	return errA == nil && errB == nil && ta.Before(tb)
 }
 
 func importRoutines(ctx context.Context, client *lib.Client, routines []lib.Routine, existing map[string]bool) (total, failed int) {

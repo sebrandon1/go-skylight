@@ -7,11 +7,13 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Calendar events assigned to several Profiles: `CalendarEvent.CategoryIDs` lists all of them, and `import` restores all of them. Calendar events also expose `Location`, `Timezone`, `Status`, `Kind`, `Source`, `CalendarID`, `OwnerEmail`, `UID`, `InvitedEmails`, `Recurring`, `RRule`, `MasterEventID` and `Editable` (#607)
 - `--category-id` on `calendar create`, `create-countdown` and `update` is repeatable and comma-separated, assigning an event to several Profiles. On `update` it replaces the event's Profiles, and `--category-id=` clears them. `CalendarEventData.ClearCategories` sends `category_ids: []` (#612)
+- `CalendarEventData` sends `Location`, `Timezone` and `RRule` (#609)
 
 ### Changed
 - `calendar create` and `update` send `category_ids` instead of the single `category_id`. Through the API, a single `category_id` on update also replaced every Profile the event had (#612)
 
 ### Fixed
+- `import` restores a calendar event's location and timezone, and recreates a recurring event as one series with its rule instead of one event per exported occurrence. A changed occurrence of a series that is also in the backup is skipped (#609)
 - `ListCalendarEvents` (and so `GetCalendarEvent`) now requests `include=categories,calendar_account,event_notification_setting` like the web app. With it the API returns every Profile assigned to an event, not just one (#607)
 
 ## [v0.2.13] - 2026-12-11
