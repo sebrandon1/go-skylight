@@ -263,6 +263,8 @@ func printTableOutput(data any) bool {
 		printChoreWeekTable(v)
 	case []WeeklyCalendarDay:
 		printCalendarWeekTable(v)
+	case []MonthlyCalendarWeek:
+		printCalendarMonthTable(v)
 	case []ScheduleDay:
 		printCalendarScheduleTable(v)
 	case []lib.Bounty:

@@ -149,6 +149,17 @@ func printCalendarWeekTable(days []WeeklyCalendarDay) {
 	w.Flush()
 }
 
+// printCalendarMonthTable prints one week-table section per Mon-Sun week.
+func printCalendarMonthTable(weeks []MonthlyCalendarWeek) {
+	for i, wk := range weeks {
+		if i > 0 {
+			fmt.Println()
+		}
+		fmt.Printf("Week of %s\n", wk.WeekStart)
+		printCalendarWeekTable(wk.Days)
+	}
+}
+
 func printCalendarScheduleTable(days []ScheduleDay) {
 	w := newTableWriter()
 	fmt.Fprintln(w, "DATE\tTIME\tTITLE\tALL DAY")

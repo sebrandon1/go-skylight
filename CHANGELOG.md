@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 - Calendar events assigned to several Profiles: `CalendarEvent.CategoryIDs` lists all of them, and `import` restores all of them. Calendar events also expose `Location`, `Timezone`, `Status`, `Kind`, `Source`, `CalendarID`, `OwnerEmail`, `UID`, `InvitedEmails`, `Recurring`, `RRule`, `MasterEventID` and `Editable` (#607)
 - `--category-id` on `calendar create`, `create-countdown` and `update` is repeatable and comma-separated, assigning an event to several Profiles. On `update` it replaces the event's Profiles, and `--category-id=` clears them. `CalendarEventData.ClearCategories` sends `category_ids: []` (#612)
 - `CalendarEventData` sends `Location`, `Timezone` and `RRule` (#609)
+- `calendar month`: calendar events as Mon-Sun weeks. By default it shows 5 weeks (`--weeks N`) starting with the current week in the frame's timezone, like Skylight's month view; `--month YYYY-MM` shows that whole month. Weather is not included, since the API returns none (#310)
 
 ### Changed
 - `calendar create` and `update` send `category_ids` instead of the single `category_id`. Through the API, a single `category_id` on update also replaced every Profile the event had (#612)
