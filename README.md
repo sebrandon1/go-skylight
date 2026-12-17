@@ -97,6 +97,7 @@ Config file: `~/.skylight/config` (override with `--config`). CLI flags take pre
 | `label` | Event/task label management (list/create/update/delete) |
 | `message` | Household text messages: list, send now or scheduled/recurring, update, delete |
 | `story` | Buddy audio stories: list the catalog, play a story on a Buddy device |
+| `magic-import` | Magic Import drafts: list imports, show created items, create from text or a menu URL, approve drafts, undo |
 | `frame` | Frame info, devices, avatars, colors, albums, screensaver settings, show/hide tabs |
 | `addon` | Frame add-ons (`list`) and household add-on switches (`settings`, `set`: Disney Mode) |
 | `buddy` | A profile's Buddy character (`character get`, `character set`: kind, color, accessories) and accessory shop (`accessories`, `accessories unlock`: spends stars) |

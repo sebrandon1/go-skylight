@@ -58,6 +58,7 @@ cmd/                           # Cobra command definitions
   message.go                   # message list, send, update, delete (household text messages)
   story.go                     # story list, play (Buddy audio stories; play auto-selects the frame's Buddy)
   member.go                    # member list, invite, set-role, block, unblock (household member access)
+  magic_import.go              # magic-import list|show|create|approve|undo — review and approve AI import drafts
   template.go                  # template save|apply|list|delete (stored in ~/.skylight/templates/)
   photo.go                     # photo list, upload, delete, download
   routine.go                   # routine list, habits, get, create, update, delete
@@ -96,6 +97,7 @@ lib/                           # API client library
   member.go                    # Household member access (frame_users): ListMembers, InviteMember, SetMemberRole, BlockMember, ApproveMember
   chore.go                     # Chore CRUD (JSON-API format)
   chore_all.go                 # All Tasks view (GET /frames/{id}/chores/all): ListAllTasks, buckets late/today/today_timed/any_day/future
+  magic_import.go              # Magic Import (auto creation intents): list, get, create, created items, drafts (created_events/recipes/meals/lists/list_items), pending draft IDs, bulk approve, undo
   task_notifications.go        # Frame-wide task notification settings (GET/PATCH task_notification_settings)
   household.go                 # Household add-on settings (household_config: Disney Mode switches)
   buddy.go                     # Per-profile Buddy character (GET/PUT buddy_character), accessories list, accessory unlocks (spend stars)
@@ -191,6 +193,7 @@ SKYLIGHT_QUIET=false
 - `message list|send|update|delete` -- Household text messages, sent now or scheduled and recurring (Calendar Plus)
 - `story list|play` -- Buddy audio stories (`play --story-id ID [--device-id ID] [--position 1m30s] [--dry-run]`; without `--device-id`, uses the frame's only Buddy device)
 - `member list|invite|set-role|block|unblock` -- Household member access levels (`--member-id` is the user ID shown by `member list`, not the frame_user `membership_id`; roles `member`/`sender_only`; `unblock` also approves pending requests)
+- `magic-import list|show|create|approve|undo` -- Magic Import (API "auto creation intents"): AI-parsed events, recipes, meals and list items. `create` makes drafts by default (`--engine` defaults to `event_importer`); `show` lists drafts of every type from the created_events/recipes/meals/lists/list_items endpoints; `approve --type events|recipes|meals|list-items` approves all pending drafts of that type (events: status `pending_draft_approval`) unless `--ids` is given
 - `frame list|info|devices|tabs|avatars|colors|list-albums|set-album|update` -- Frame info and settings (`update --hide-tabs/--show-tabs` sets per-device tab visibility)
 - `frame schedule list|get|create|update|delete` -- Per-device sleep mode, OK-to-Wake light and screensaver schedule blocks (`--kind sleep|wake|screensaver`, `--start/--end HH:MM`, `--days mon,tue|weekdays|weekends|daily`, `--light-color`, `--light-brightness`; `--device-id` auto-selects a frame's only device)
 - `photo list|upload|delete|download` -- Photo and video management
