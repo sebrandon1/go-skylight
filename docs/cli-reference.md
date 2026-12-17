@@ -277,6 +277,22 @@ skylight story play --story-id ID [--device-id ID] [--position 90|1m30s] [--dry-
 - JSON output includes each story's `audio_url`. That URL is presigned, so don't share it. Table output leaves it out.
 - Only the `play` command is supported. Pause and stop aren't implemented yet because the API endpoints for them haven't been confirmed.
 
+## Household Members
+
+Who has access to the frame, and what they can do. `--member-id` is the member's user ID: the `ID` column of `member list` (JSON `id`). JSON output also carries `membership_id`, the frame_user record linking the user to the frame; the member routes do not accept it.
+
+```bash
+skylight member list [--output table]                                     # user id, email, role, status, owner
+skylight member invite --email EMAIL [--dry-run]
+skylight member set-role --member-id ID --role member|sender_only [--dry-run]
+skylight member block --member-id ID [--dry-run] [--yes]
+skylight member unblock --member-id ID [--dry-run]                        # alias: approve
+```
+
+- Roles are `member` and `sender_only` (the Skylight app's "Sender-only" access level). The frame owner shows as `owner`; ownership is transferred in the Skylight app, so `set-role` rejects `--role owner`.
+- `block` removes a member's access. `unblock` restores it, and also approves a pending access request.
+- `status` is passed through from the API (`approved` for members with access).
+
 ## Frame
 
 ```bash

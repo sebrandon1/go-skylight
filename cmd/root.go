@@ -91,6 +91,7 @@ func init() {
 	rootCmd.AddCommand(labelCmd)
 	rootCmd.AddCommand(messageCmd)
 	rootCmd.AddCommand(storyCmd)
+	rootCmd.AddCommand(memberCmd)
 	rootCmd.AddCommand(frameCmd)
 	rootCmd.AddCommand(photoCmd)
 	rootCmd.AddCommand(configCmd)

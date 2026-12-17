@@ -464,3 +464,23 @@ func printSleepScheduleTable(blocks []lib.SleepScheduleBlock) {
 	}
 	w.Flush()
 }
+
+// printMembersTable lists members by user ID, the ID that --member-id takes.
+func printMembersTable(members []lib.Member) {
+	w := newTableWriter()
+	fmt.Fprintln(w, "ID\tEMAIL\tROLE\tSTATUS\tOWNER")
+	for _, m := range members {
+		id, email, owner := m.ID, m.Email, boolNo
+		if id == "" {
+			id = "-"
+		}
+		if email == "" {
+			email = "-"
+		}
+		if m.IsOwner {
+			owner = boolYes
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", id, email, m.Role, m.Status, owner)
+	}
+	w.Flush()
+}

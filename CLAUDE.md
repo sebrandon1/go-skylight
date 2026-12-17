@@ -1,6 +1,6 @@
 # go-skylight
 
-Go CLI and client library for the [Skylight Calendar](https://www.ourskylight.com/) API. Provides command-line access to manage frames, calendars, chores, rewards, lists, meals, messages, Buddy stories, photos, routines, groceries, and family member categories on Skylight devices.
+Go CLI and client library for the [Skylight Calendar](https://www.ourskylight.com/) API. Provides command-line access to manage frames, calendars, chores, rewards, lists, meals, messages, Buddy stories, household members, photos, routines, groceries, and family member categories on Skylight devices.
 
 ## Go Version
 
@@ -57,6 +57,7 @@ cmd/                           # Cobra command definitions
   label.go                     # label list, create, update, delete (event/task labels)
   message.go                   # message list, send, update, delete (household text messages)
   story.go                     # story list, play (Buddy audio stories; play auto-selects the frame's Buddy)
+  member.go                    # member list, invite, set-role, block, unblock (household member access)
   template.go                  # template save|apply|list|delete (stored in ~/.skylight/templates/)
   photo.go                     # photo list, upload, delete, download
   routine.go                   # routine list, habits, get, create, update, delete
@@ -90,6 +91,7 @@ lib/                           # API client library
   category.go                  # Category CRUD (list, create, update, delete), plus profile and label CRUD
   message.go                   # Household messages (API "nudges"): list, send, update, delete
   story.go                     # Buddy audio stories: ListStories (GET /stories), PlayStory (POST .../devices/{id}/story_playback/play)
+  member.go                    # Household member access (frame_users): ListMembers, InviteMember, SetMemberRole, BlockMember, ApproveMember
   chore.go                     # Chore CRUD (JSON-API format)
   chore_all.go                 # All Tasks view (GET /frames/{id}/chores/all): ListAllTasks, buckets late/today/today_timed/any_day/future
   task_notifications.go        # Frame-wide task notification settings (GET/PATCH task_notification_settings)
@@ -184,6 +186,7 @@ SKYLIGHT_QUIET=false
 - `label list|create|update|delete` -- Event/task label management
 - `message list|send|update|delete` -- Household text messages, sent now or scheduled and recurring (Calendar Plus)
 - `story list|play` -- Buddy audio stories (`play --story-id ID [--device-id ID] [--position 1m30s] [--dry-run]`; without `--device-id`, uses the frame's only Buddy device)
+- `member list|invite|set-role|block|unblock` -- Household member access levels (`--member-id` is the user ID shown by `member list`, not the frame_user `membership_id`; roles `member`/`sender_only`; `unblock` also approves pending requests)
 - `frame list|info|devices|tabs|avatars|colors|list-albums|set-album|update` -- Frame info and settings (`update --hide-tabs/--show-tabs` sets per-device tab visibility)
 - `frame schedule list|get|create|update|delete` -- Per-device sleep mode, OK-to-Wake light and screensaver schedule blocks (`--kind sleep|wake|screensaver`, `--start/--end HH:MM`, `--days mon,tue|weekdays|weekends|daily`, `--light-color`, `--light-brightness`; `--device-id` auto-selects a frame's only device)
 - `photo list|upload|delete|download` -- Photo and video management

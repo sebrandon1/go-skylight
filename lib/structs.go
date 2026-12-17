@@ -1568,3 +1568,87 @@ func (e *sleepScheduleBlockAPIEntry) toSleepScheduleBlock() SleepScheduleBlock {
 		LightBrightness: a.LightBrightness,
 	}
 }
+
+// Household member roles. A frame has one MemberRoleOwner; ownership moves
+// through a separate transfer flow, not SetMemberRole.
+const (
+	MemberRoleOwner      = "owner"
+	MemberRoleMember     = "member"
+	MemberRoleSenderOnly = "sender_only"
+)
+
+// Member is a household member with access to a frame. ID is the member's
+// Skylight user ID, which SetMemberRole, BlockMember and ApproveMember take.
+// MembershipID is the frame_user record that links the user to the frame;
+// the member routes do not accept it. Status is "approved" for members with
+// access; other values (such as pending requests or blocked members) are
+// passed through as the API returns them.
+type Member struct {
+	ID           string `json:"id"`
+	MembershipID string `json:"membership_id"`
+	Email        string `json:"email,omitempty"`
+	Role         string `json:"role"`
+	Status       string `json:"status"`
+	IsOwner      bool   `json:"is_owner"`
+}
+
+// memberAPIResponse wraps the JSON-API envelope for frame user lists.
+type memberAPIResponse struct {
+	Data     []memberAPIEntry    `json:"data"`
+	Included []includedAPIRecord `json:"included"`
+}
+
+// memberAPISingleResponse wraps the JSON-API envelope for a single frame
+// user. Data is nil when the API answers without a body.
+type memberAPISingleResponse struct {
+	Data     *memberAPIEntry     `json:"data"`
+	Included []includedAPIRecord `json:"included"`
+}
+
+// memberAPIEntry is a single frame_user in JSON-API format.
+type memberAPIEntry struct {
+	ID         string `json:"id"`
+	Attributes struct {
+		Status  string `json:"status"`
+		IsOwner bool   `json:"is_owner"`
+		Role    string `json:"role"`
+	} `json:"attributes"`
+	Relationships struct {
+		User struct {
+			Data *apiRelationshipData `json:"data"`
+		} `json:"user"`
+	} `json:"relationships"`
+}
+
+// includedUserEmails indexes included user records by ID to their email.
+func includedUserEmails(included []includedAPIRecord) map[string]string {
+	out := make(map[string]string)
+	for _, inc := range included {
+		if inc.Type != "user" {
+			continue
+		}
+		var attrs struct {
+			Email string `json:"email"`
+		}
+		if err := json.Unmarshal(inc.Attributes, &attrs); err != nil {
+			continue
+		}
+		out[inc.ID] = attrs.Email
+	}
+	return out
+}
+
+// toMember flattens e, resolving the user's email from emails.
+func (e *memberAPIEntry) toMember(emails map[string]string) Member {
+	m := Member{
+		MembershipID: e.ID,
+		Role:         e.Attributes.Role,
+		Status:       e.Attributes.Status,
+		IsOwner:      e.Attributes.IsOwner,
+	}
+	if u := e.Relationships.User.Data; u != nil {
+		m.ID = u.ID
+		m.Email = emails[u.ID]
+	}
+	return m
+}
