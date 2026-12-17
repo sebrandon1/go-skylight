@@ -1652,3 +1652,121 @@ func (e *memberAPIEntry) toMember(emails map[string]string) Member {
 	}
 	return m
 }
+
+// Buddy character kinds accepted by the API.
+const (
+	BuddyKindKirk    = "kirk"
+	BuddyKindRobot   = "robot"
+	BuddyKindTiger   = "tiger"
+	BuddyKindUnicorn = "unicorn"
+)
+
+// BuddyAccessoryNone is the accessory key that clears an accessory slot.
+const BuddyAccessoryNone = "none"
+
+// Buddy accessory kinds (slots) reported by BuddyAccessory.Kind.
+const (
+	BuddyAccessoryHat   = "hat"
+	BuddyAccessoryShirt = "shirt"
+	BuddyAccessoryPants = "pants"
+	BuddyAccessoryShoes = "shoes"
+)
+
+// BuddyCharacterKinds returns the character kinds the API accepts.
+func BuddyCharacterKinds() []string {
+	return []string{BuddyKindKirk, BuddyKindRobot, BuddyKindTiger, BuddyKindUnicorn}
+}
+
+// BuddyCharacterColors returns the character colors the API accepts. The
+// spellings ("clementime", "marshmellow") are the API's own.
+func BuddyCharacterColors() []string {
+	return []string{
+		"sprout", "sunshine", "clementime", "blush", "reddy_ready",
+		"lavender", "freshstep", "marshmellow", "skylight_blue",
+	}
+}
+
+// BuddyCharacter is the Buddy character of one profile (category): its kind,
+// its color and the accessory worn in each slot ("none" for an empty slot).
+type BuddyCharacter struct {
+	Kind                string `json:"kind"`
+	Color               string `json:"color"`
+	HatKind             string `json:"hat_kind"`
+	ShirtKind           string `json:"shirt_kind"`
+	PantsKind           string `json:"pants_kind"`
+	ShoesKind           string `json:"shoes_kind"`
+	AccessoryPointValue *int   `json:"accessory_point_value"`
+}
+
+// BuddyCharacterUpdate is a partial update of a Buddy character; nil fields
+// are left unchanged. Accessory fields take an accessory key from
+// ListBuddyAccessories, or BuddyAccessoryNone to clear the slot.
+type BuddyCharacterUpdate struct {
+	Kind      *string `json:"kind,omitempty"`
+	Color     *string `json:"color,omitempty"`
+	HatKind   *string `json:"hat_kind,omitempty"`
+	ShirtKind *string `json:"shirt_kind,omitempty"`
+	PantsKind *string `json:"pants_kind,omitempty"`
+	ShoesKind *string `json:"shoes_kind,omitempty"`
+}
+
+// IsEmpty reports whether the update changes nothing.
+func (u BuddyCharacterUpdate) IsEmpty() bool {
+	return u.Kind == nil && u.Color == nil && u.HatKind == nil &&
+		u.ShirtKind == nil && u.PantsKind == nil && u.ShoesKind == nil
+}
+
+// BuddyAccessory is one accessory in a profile's Buddy accessory shop.
+type BuddyAccessory struct {
+	ID         string `json:"id"`
+	Kind       string `json:"kind"`
+	Key        string `json:"key"`
+	ExpiresAt  string `json:"expires_at,omitempty"`
+	StartsOn   string `json:"starts_on,omitempty"`
+	EndsOn     string `json:"ends_on,omitempty"`
+	Redeemable bool   `json:"redeemable"`
+	Seasonal   bool   `json:"seasonal"`
+	Unlocked   bool   `json:"unlocked"`
+	ImageURL   string `json:"image_url,omitempty"`
+}
+
+// BuddyRewardPoints is a profile's star balance as reported alongside Buddy
+// accessories.
+type BuddyRewardPoints struct {
+	CategoryID           int `json:"category_id"`
+	LifetimePointsEarned int `json:"lifetime_points_earned"`
+	CurrentPointBalance  int `json:"current_point_balance"`
+}
+
+// BuddyAccessories is a profile's Buddy accessory shop together with its star
+// balance.
+type BuddyAccessories struct {
+	Accessories         []BuddyAccessory  `json:"accessories"`
+	AccessoryPointValue *int              `json:"accessory_point_value"`
+	RewardPoints        BuddyRewardPoints `json:"reward_points"`
+}
+
+type buddyCharacterResponse struct {
+	Data struct {
+		Attributes BuddyCharacter `json:"attributes"`
+	} `json:"data"`
+}
+
+type buddyAccessoryEntry struct {
+	ID         string         `json:"id"`
+	Attributes BuddyAccessory `json:"attributes"`
+}
+
+type buddyAccessoriesResponse struct {
+	Data []buddyAccessoryEntry `json:"data"`
+	Meta struct {
+		AccessoryPointValue *int              `json:"accessory_point_value"`
+		RewardPoints        BuddyRewardPoints `json:"reward_points"`
+	} `json:"meta"`
+}
+
+type buddyAccessoryUnlockResponse struct {
+	Meta struct {
+		RewardPoints BuddyRewardPoints `json:"reward_points"`
+	} `json:"meta"`
+}

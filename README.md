@@ -99,6 +99,7 @@ Config file: `~/.skylight/config` (override with `--config`). CLI flags take pre
 | `story` | Buddy audio stories: list the catalog, play a story on a Buddy device |
 | `frame` | Frame info, devices, avatars, colors, albums, screensaver settings, show/hide tabs |
 | `addon` | Frame add-ons (`list`) and household add-on switches (`settings`, `set`: Disney Mode) |
+| `buddy` | A profile's Buddy character (`character get`, `character set`: kind, color, accessories) and accessory shop (`accessories`, `accessories unlock`: spends stars) |
 | `bounty` | Chore + reward pair management |
 | `rotation` | Rotating chore assignments |
 | `template` | Save/apply named chore+reward templates (stored in `~/.skylight/templates/`) |

@@ -80,7 +80,7 @@ Disney avatars for profile photos and the Disney screensaver album.`,
 }
 
 var addonSetCmd = &cobra.Command{
-	Use:   "set",
+	Use:   subSet,
 	Short: "Change household add-on settings (Disney Mode switches)",
 	Example: `  skylight addon set --disney-screensaver=false
   skylight addon set --disney-profile-pictures=true --disney-screensaver=true`,

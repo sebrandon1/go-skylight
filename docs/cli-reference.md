@@ -348,6 +348,25 @@ skylight addon set [--disney-profile-pictures=true|false] [--disney-screensaver=
 - `addon list` shows the frame's `feature_bundle`. That reflects the plan the frame is on; the API has no way to turn those add-ons on or off.
 - `addon settings` and `addon set` read and change `/frames/{id}/household_config`, which holds the Disney Mode switches: Disney avatars for profile photos, and the Disney screensaver album. `set` sends only the flags you pass. `set` requires at least one flag.
 
+## Buddy
+
+Each profile (category) has a Buddy character: a kind, a color and the accessories it wears. Accessories are unlocked in a shop with the profile's stars.
+
+```bash
+skylight buddy character get --category-id ID
+skylight buddy character set --category-id ID [--kind KIND] [--color COLOR] [--hat KEY] [--shirt KEY] [--pants KEY] [--shoes KEY] [--dry-run]
+skylight buddy accessories --category-id ID          # accessory shop and the profile's star balance
+skylight buddy accessories unlock --category-id ID --accessory-id ID [--dry-run] [--yes]
+```
+
+- `--kind`: `kirk`, `robot`, `tiger`, `unicorn`.
+- `--color`: `sprout`, `sunshine`, `clementime`, `blush`, `reddy_ready`, `lavender`, `freshstep`, `marshmellow`, `skylight_blue`. These are the API's spellings.
+- `--hat`, `--shirt` (top), `--pants` (bottoms) and `--shoes` take an accessory key from `buddy accessories`, or `none` to clear the slot. The API rejects a locked accessory with 422 "Hat has not been unlocked".
+- `character set` sends only the flags you pass, and requires at least one. Kind and color are checked before any request.
+- `buddy accessories` lists each accessory's ID, slot, key, and whether it is unlocked, seasonal or redeemable, followed by the profile's star balance. Table output leaves out image URLs; JSON output includes them.
+- `accessories unlock` **spends the profile's stars**. It asks for confirmation unless `--yes` is given, and prints the star balance afterwards.
+- The character can be read and set even when the frame has no Buddy device.
+
 ## Bounties & Rotations
 
 ```bash
