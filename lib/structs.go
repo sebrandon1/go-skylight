@@ -1490,3 +1490,81 @@ func (e *storyAPIEntry) toStory() Story {
 	s.ID = e.ID
 	return s
 }
+
+// SleepScheduleBlock is one entry in a device's sleep schedule: a recurring
+// time block that turns on sleep mode (Kind "sleep"), the OK-to-Wake light
+// (Kind "wake"), or allows the screensaver (Kind "screensaver"). Blocks are
+// per device; see ListDevices for device IDs.
+type SleepScheduleBlock struct {
+	ID        string `json:"id"`
+	Kind      string `json:"kind"`
+	Enabled   bool   `json:"enabled"`
+	Label     string `json:"label,omitempty"`
+	RRule     string `json:"rrule"`
+	StartTime string `json:"start_time"`
+	EndTime   string `json:"end_time,omitempty"`
+	// LightColor is the nightlight or OK-to-Wake glow color, one of
+	// SleepScheduleLightColors.
+	LightColor string `json:"light_color,omitempty"`
+	// LightBrightness is 0-100, or nil when the block sets no brightness.
+	LightBrightness *int `json:"light_brightness,omitempty"`
+}
+
+// SleepScheduleBlockData holds the fields for sleep schedule block
+// create/update requests. Nil fields are not sent, so an update changes only
+// the fields that are set. For Label, EndTime and LightColor, a pointer to ""
+// clears the value (sends null). Create requires Kind and StartTime; RRule
+// (e.g. "FREQ=WEEKLY;BYDAY=MO,TU", see WeeklyRRule) defaults to every day and
+// Enabled to true.
+type SleepScheduleBlockData struct {
+	Kind            string
+	Enabled         *bool
+	Label           *string
+	RRule           string
+	StartTime       string
+	EndTime         *string
+	LightColor      *string
+	LightBrightness *int
+}
+
+// sleepScheduleBlockAPIResponse wraps the JSON-API envelope for sleep
+// schedule block list responses.
+type sleepScheduleBlockAPIResponse struct {
+	Data []sleepScheduleBlockAPIEntry `json:"data"`
+}
+
+// sleepScheduleBlockAPISingleResponse wraps the JSON-API envelope for single
+// sleep schedule block responses.
+type sleepScheduleBlockAPISingleResponse struct {
+	Data sleepScheduleBlockAPIEntry `json:"data"`
+}
+
+// sleepScheduleBlockAPIEntry is a sleep_schedule_block in JSON-API format.
+type sleepScheduleBlockAPIEntry struct {
+	ID         string `json:"id"`
+	Attributes struct {
+		Kind            string  `json:"kind"`
+		Enabled         bool    `json:"enabled"`
+		Label           *string `json:"label"`
+		RRule           string  `json:"rrule"`
+		StartTime       string  `json:"start_time"`
+		EndTime         *string `json:"end_time"`
+		LightColor      *string `json:"light_color"`
+		LightBrightness *int    `json:"light_brightness"`
+	} `json:"attributes"`
+}
+
+func (e *sleepScheduleBlockAPIEntry) toSleepScheduleBlock() SleepScheduleBlock {
+	a := e.Attributes
+	return SleepScheduleBlock{
+		ID:              e.ID,
+		Kind:            a.Kind,
+		Enabled:         a.Enabled,
+		Label:           derefString(a.Label),
+		RRule:           a.RRule,
+		StartTime:       a.StartTime,
+		EndTime:         derefString(a.EndTime),
+		LightColor:      derefString(a.LightColor),
+		LightBrightness: a.LightBrightness,
+	}
+}

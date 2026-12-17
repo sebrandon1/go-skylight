@@ -274,10 +274,16 @@ func ValidateStartTime(v string) error {
 	if v == "" {
 		return nil
 	}
-	if _, err := time.Parse("15:04", v); err != nil || len(v) != 5 {
+	if !isClockTime(v) {
 		return fmt.Errorf("invalid due time %q: use HH:MM (24-hour, 00:00-23:59)", v)
 	}
 	return nil
+}
+
+// isClockTime reports whether v is a 24-hour HH:MM time.
+func isClockTime(v string) bool {
+	_, err := time.Parse("15:04", v)
+	return err == nil && len(v) == 5
 }
 
 var errRuleRequired = errors.New("interval and end date require a frequency or recurrence days: the API replaces the whole rule")
@@ -349,6 +355,22 @@ var rruleDays = map[string]string{
 	"sat": "SA",
 }
 
+// rruleByDay maps day names (sun..sat, any case) to RRULE BYDAY codes,
+// dropping duplicates and keeping the input order.
+func rruleByDay(names []string) ([]string, error) {
+	var days []string
+	for _, d := range names {
+		day, ok := rruleDays[strings.ToLower(strings.TrimSpace(d))]
+		if !ok {
+			return nil, fmt.Errorf("invalid recurrence day %q: use sun, mon, tue, wed, thu, fri, sat", d)
+		}
+		if !slices.Contains(days, day) {
+			days = append(days, day)
+		}
+	}
+	return days, nil
+}
+
 // choreRRule builds the rule in the form the Skylight app writes, e.g.
 // RRULE:FREQ=WEEKLY;INTERVAL=1;WKST=SU;BYDAY=MO,WE. Days without a frequency imply weekly.
 func choreRRule(chore ChoreData) (string, error) {
@@ -366,15 +388,9 @@ func choreRRule(chore ChoreData) (string, error) {
 		return "", fmt.Errorf("invalid interval %d: must be 1 or more", chore.Interval)
 	}
 	rule := fmt.Sprintf("RRULE:FREQ=%s;INTERVAL=%d;WKST=SU", strings.ToUpper(freq), max(chore.Interval, 1))
-	var days []string
-	for _, d := range chore.RecurrenceDays {
-		day, ok := rruleDays[strings.ToLower(d)]
-		if !ok {
-			return "", fmt.Errorf("invalid recurrence day %q: use sun, mon, tue, wed, thu, fri, sat", d)
-		}
-		if !slices.Contains(days, day) {
-			days = append(days, day)
-		}
+	days, err := rruleByDay(chore.RecurrenceDays)
+	if err != nil {
+		return "", err
 	}
 	if len(days) > 0 {
 		rule += ";BYDAY=" + strings.Join(days, ",")

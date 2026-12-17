@@ -446,3 +446,21 @@ func printStoriesTable(stories []lib.Story) {
 	}
 	w.Flush()
 }
+
+func printSleepScheduleTable(blocks []lib.SleepScheduleBlock) {
+	w := newTableWriter()
+	fmt.Fprintln(w, "ID\tKIND\tENABLED\tDAYS\tSTART\tEND\tLIGHT\tLABEL")
+	for _, b := range blocks {
+		enabled := boolNo
+		if b.Enabled {
+			enabled = boolYes
+		}
+		light := dashIfEmpty(b.LightColor)
+		if b.LightBrightness != nil {
+			light = fmt.Sprintf("%s %d%%", light, *b.LightBrightness)
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", b.ID, b.Kind, enabled, scheduleDaysLabel(b.RRule),
+			b.StartTime, dashIfEmpty(b.EndTime), light, dashIfEmpty(b.Label))
+	}
+	w.Flush()
+}
