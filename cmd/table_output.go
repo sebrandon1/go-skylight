@@ -484,3 +484,37 @@ func printMembersTable(members []lib.Member) {
 	}
 	w.Flush()
 }
+
+func printBuddyCharacterTable(ch *lib.BuddyCharacter) {
+	w := newTableWriter()
+	fmt.Fprintln(w, "SETTING\tVALUE")
+	fmt.Fprintf(w, "%s\t%s\n", flagBuddyKind, ch.Kind)
+	fmt.Fprintf(w, "%s\t%s\n", flagBuddyColor, ch.Color)
+	fmt.Fprintf(w, "%s\t%s\n", flagBuddyHat, ch.HatKind)
+	fmt.Fprintf(w, "%s\t%s\n", flagBuddyShirt, ch.ShirtKind)
+	fmt.Fprintf(w, "%s\t%s\n", flagBuddyPants, ch.PantsKind)
+	fmt.Fprintf(w, "%s\t%s\n", flagBuddyShoes, ch.ShoesKind)
+	w.Flush()
+}
+
+func printBuddyAccessoriesTable(acc *lib.BuddyAccessories) {
+	w := newTableWriter()
+	fmt.Fprintln(w, "ID\tKIND\tKEY\tUNLOCKED\tSEASONAL\tREDEEMABLE")
+	for _, a := range acc.Accessories {
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", a.ID, a.Kind, a.Key,
+			enabledLabel(a.Unlocked), enabledLabel(a.Seasonal), enabledLabel(a.Redeemable))
+	}
+	w.Flush()
+	fmt.Printf("\nStar balance: %d (lifetime earned: %d)\n",
+		acc.RewardPoints.CurrentPointBalance, acc.RewardPoints.LifetimePointsEarned)
+	if acc.AccessoryPointValue != nil {
+		fmt.Printf("Accessory price: %d stars\n", *acc.AccessoryPointValue)
+	}
+}
+
+func printBuddyRewardPointsTable(p *lib.BuddyRewardPoints) {
+	w := newTableWriter()
+	fmt.Fprintln(w, "CATEGORY\tBALANCE\tLIFETIME EARNED")
+	fmt.Fprintf(w, "%d\t%d\t%d\n", p.CategoryID, p.CurrentPointBalance, p.LifetimePointsEarned)
+	w.Flush()
+}

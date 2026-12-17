@@ -22,6 +22,7 @@ const (
 	subGet           = "get"
 	subInfo          = "info"
 	subShow          = "show"
+	subSet           = "set"
 	subConfig        = "config"
 	subFrame         = "frame"
 	subChore         = "chore"

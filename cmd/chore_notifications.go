@@ -105,7 +105,7 @@ func notificationChange(cmd *cobra.Command, enabledFlag, enabled, catFlag string
 }
 
 var choreNotificationsSetCmd = &cobra.Command{
-	Use:   "set",
+	Use:   subSet,
 	Short: "Change task notification settings (only the flags you pass are changed)",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireFrameID(); err != nil {

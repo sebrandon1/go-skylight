@@ -65,6 +65,7 @@ cmd/                           # Cobra command definitions
   bounty.go                    # bounty (chore + reward pair) create/list/update/delete
   rotation.go                  # chore rotation — generate rotating assignments across members
   addon.go                     # addon list|settings|set — frame add-ons, household add-on switches
+  buddy.go                     # buddy character get|set, buddy accessories [unlock] — per-profile Buddy character and accessory shop
   analytics.go                 # analytics — family activity stats over a time period
   export.go                    # export — dump frame data to JSON file
   import.go                    # import — restore frame data from export JSON file
@@ -96,6 +97,7 @@ lib/                           # API client library
   chore_all.go                 # All Tasks view (GET /frames/{id}/chores/all): ListAllTasks, buckets late/today/today_timed/any_day/future
   task_notifications.go        # Frame-wide task notification settings (GET/PATCH task_notification_settings)
   household.go                 # Household add-on settings (household_config: Disney Mode switches)
+  buddy.go                     # Per-profile Buddy character (GET/PUT buddy_character), accessories list, accessory unlocks (spend stars)
   frame.go                     # Frame info, devices, device tab visibility (device_config), avatars, colors
   sleep_schedule.go            # Per-device sleep schedule blocks (kind sleep|wake|screensaver) CRUD; WeeklyRRule day helper
   list.go                      # List CRUD, list item CRUD, task box items
@@ -193,6 +195,7 @@ SKYLIGHT_QUIET=false
 - `routine list|habits|get|create|update|delete` -- Routine management (a routine is a recurring chore with a morning/afternoon/evening time slot; `habits` lists habit-tracked routines with streaks)
 - `grocery list|create|show|delete|add|add-recipe|update-item|delete-item|organize|order|clear` -- Grocery list management (Instacart ordering)
 - `addon list|settings|set` -- Frame add-ons, plus the household add-on switches (Disney Mode)
+- `buddy character get|set`, `buddy accessories [unlock]` -- A profile's Buddy character (kind, color, worn accessories) and its accessory shop (`unlock` spends the profile's stars; supports `--dry-run`)
 
 ### Legacy `get` Command
 
@@ -211,6 +214,7 @@ All update commands use `cmd.Flags().Changed()` to only send fields that were ex
 - `meal update-recipe --recipe-id ID [--title] [--description] [--ingredients] [--url]`
 - `addon set [--disney-profile-pictures=BOOL] [--disney-screensaver=BOOL]`
 - `frame schedule update --block-id ID [--kind] [--start] [--end] [--days] [--label] [--enabled] [--light-color] [--light-brightness]` (empty `--end`/`--label`/`--light-color` clears the field)
+- `buddy character set --category-id ID [--kind] [--color] [--hat] [--shirt] [--pants] [--shoes] [--dry-run]`
 
 ### Delete/Mutate Commands
 

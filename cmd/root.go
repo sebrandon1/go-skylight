@@ -81,6 +81,7 @@ func init() {
 	rootCmd.AddCommand(bountyCmd)
 	rootCmd.AddCommand(rotationCmd)
 	rootCmd.AddCommand(addonCmd)
+	rootCmd.AddCommand(buddyCmd)
 	rootCmd.AddCommand(calendarCmd)
 	rootCmd.AddCommand(choreCmd)
 	rootCmd.AddCommand(listCmd)

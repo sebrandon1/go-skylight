@@ -331,6 +331,12 @@ func printObjectTableOutput(data any) bool {
 		printStoriesTable(v)
 	case []lib.Member:
 		printMembersTable(v)
+	case *lib.BuddyCharacter:
+		printBuddyCharacterTable(v)
+	case *lib.BuddyAccessories:
+		printBuddyAccessoriesTable(v)
+	case *lib.BuddyRewardPoints:
+		printBuddyRewardPointsTable(v)
 	default:
 		return false
 	}
