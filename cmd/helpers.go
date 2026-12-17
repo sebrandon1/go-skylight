@@ -329,6 +329,8 @@ func printObjectTableOutput(data any) bool {
 		printHouseholdConfigTable(v)
 	case []lib.Story:
 		printStoriesTable(v)
+	case []lib.Member:
+		printMembersTable(v)
 	default:
 		return false
 	}
