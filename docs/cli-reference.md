@@ -290,6 +290,7 @@ skylight frame list-albums
 skylight frame set-album --album-id ID   # -1 for all photos; use list-albums to find IDs
 skylight frame update [--screensaver-show-weather=true|false] [--screensaver-show-events=true|false]
                       [--hide-tabs TABS] [--show-tabs TABS] [--device-id ID]
+skylight frame schedule list|get|create|update|delete   # see below
 ```
 
 Show and hide tabs:
@@ -297,6 +298,28 @@ Show and hide tabs:
 - Tabs: `home`, `calendar`, `lists`, `tasks`, `rewards`, `meals`, `recipes`, `photos`, `sleep`. Pass several as a comma-separated list, e.g. `--hide-tabs meals,recipes`.
 - Tab visibility is set per device, not per frame. `--device-id` is needed only when the frame has more than one device; `frame devices` lists their IDs.
 - Hiding a tab does not delete any of its data. Tabs you don't name are left unchanged.
+
+### Sleep, OK-to-Wake and screensaver schedules
+
+```bash
+skylight frame schedule list   [--device-id ID]
+skylight frame schedule get    --block-id ID [--device-id ID]
+skylight frame schedule create --kind sleep|wake|screensaver --start HH:MM [--end HH:MM]
+                               [--days DAYS] [--label L] [--enabled=true|false]
+                               [--light-color COLOR] [--light-brightness 0-100]
+                               [--device-id ID] [--dry-run]
+skylight frame schedule update --block-id ID [--kind K] [--start HH:MM] [--end HH:MM] [--days DAYS]
+                               [--label L] [--enabled=true|false] [--light-color COLOR]
+                               [--light-brightness 0-100] [--device-id ID] [--dry-run]
+skylight frame schedule delete --block-id ID [--device-id ID] [--dry-run] [--yes]
+```
+
+- A schedule block is a recurring time window on one device. `--kind sleep` turns on sleep mode, with an optional nightlight. `--kind wake` is the OK-to-Wake light: it glows `--light-color` until `--end`, then ends sleep mode. `--kind screensaver` sets when the screensaver may run. Sleep and wake blocks are for a Buddy: the API rejects them on a Calendar with "Device must be a buddy device" (422). Screensaver blocks work on a Calendar, and overlapping screensaver blocks were accepted.
+- `--days` takes `sun`..`sat` or the groups `daily`, `weekdays` and `weekends`, comma-separated. It defaults to every day on `create`. Several bedtimes for different days are separate blocks.
+- `--light-color` is one of `off`, `red`, `orange`, `amber`, `yellow`, `green`, `blue`, `pink`.
+- `--end` may be earlier than `--start` for an overnight block. On `update`, an empty `--end ""`, `--label ""` or `--light-color ""` clears that field.
+- `--device-id` is needed only when the frame has more than one device. `frame devices` lists their IDs and roles (`calendar` or `buddy`).
+- The API may reject a block that overlaps another one. The command prints the API's error message.
 
 ## Add-ons
 

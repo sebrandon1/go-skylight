@@ -271,6 +271,8 @@ func printTableOutput(data any) bool {
 		printBountiesTable(v)
 	case []lib.Message:
 		printMessagesTable(v)
+	case []lib.SleepScheduleBlock:
+		printSleepScheduleTable(v)
 	case []lib.DeviceConfig:
 		printDeviceTabsTable(v)
 	default:

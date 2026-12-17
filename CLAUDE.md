@@ -39,6 +39,7 @@ cmd/                           # Cobra command definitions
   config.go                    # Config file loading/saving (~/.skylight/config)
   configcmd.go                 # config show|get|set|unset|edit subcommands
   frame.go                     # frame list, info, devices, tabs, avatars, colors, list-albums, set-album, update
+  frame_schedule.go            # frame schedule list|get|create|update|delete — per-device sleep/OK-to-Wake/screensaver blocks
   calendar.go                  # calendar list, get, create, create-countdown, day, week, schedule, update, delete, sources, source-enable/disable
   calendar_schedule.go         # `schedule` subcommand — agenda view builder
   calendar_week.go             # Weekly calendar view builder (Mon-Sun slots)
@@ -94,6 +95,7 @@ lib/                           # API client library
   task_notifications.go        # Frame-wide task notification settings (GET/PATCH task_notification_settings)
   household.go                 # Household add-on settings (household_config: Disney Mode switches)
   frame.go                     # Frame info, devices, device tab visibility (device_config), avatars, colors
+  sleep_schedule.go            # Per-device sleep schedule blocks (kind sleep|wake|screensaver) CRUD; WeeklyRRule day helper
   list.go                      # List CRUD, list item CRUD, task box items
   meal.go                      # Recipes, meal sittings, meal categories, grocery list
   reward.go                    # Reward CRUD, redeem/unredeem, points, remove-stars (JSON-API format)
@@ -183,6 +185,7 @@ SKYLIGHT_QUIET=false
 - `message list|send|update|delete` -- Household text messages, sent now or scheduled and recurring (Calendar Plus)
 - `story list|play` -- Buddy audio stories (`play --story-id ID [--device-id ID] [--position 1m30s] [--dry-run]`; without `--device-id`, uses the frame's only Buddy device)
 - `frame list|info|devices|tabs|avatars|colors|list-albums|set-album|update` -- Frame info and settings (`update --hide-tabs/--show-tabs` sets per-device tab visibility)
+- `frame schedule list|get|create|update|delete` -- Per-device sleep mode, OK-to-Wake light and screensaver schedule blocks (`--kind sleep|wake|screensaver`, `--start/--end HH:MM`, `--days mon,tue|weekdays|weekends|daily`, `--light-color`, `--light-brightness`; `--device-id` auto-selects a frame's only device)
 - `photo list|upload|delete|download` -- Photo and video management
 - `routine list|habits|get|create|update|delete` -- Routine management (a routine is a recurring chore with a morning/afternoon/evening time slot; `habits` lists habit-tracked routines with streaks)
 - `grocery list|create|show|delete|add|add-recipe|update-item|delete-item|organize|order|clear` -- Grocery list management (Instacart ordering)
@@ -204,6 +207,7 @@ All update commands use `cmd.Flags().Changed()` to only send fields that were ex
 - `routine update --routine-id ID [--title] [--time-of-day] [--emoji-icon] [--points] [--track-habit]`
 - `meal update-recipe --recipe-id ID [--title] [--description] [--ingredients] [--url]`
 - `addon set [--disney-profile-pictures=BOOL] [--disney-screensaver=BOOL]`
+- `frame schedule update --block-id ID [--kind] [--start] [--end] [--days] [--label] [--enabled] [--light-color] [--light-brightness]` (empty `--end`/`--label`/`--light-color` clears the field)
 
 ### Delete/Mutate Commands
 
