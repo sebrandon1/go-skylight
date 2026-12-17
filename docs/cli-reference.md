@@ -408,9 +408,19 @@ skylight grocery add-recipe --recipe-id ID
 skylight grocery update-item --list-id ID --item-id ITEM_ID [--title T] [--completed]
 skylight grocery delete-item --list-id ID --item-id ITEM_ID [--dry-run] [--yes]
 skylight grocery organize --list-id ID
-skylight grocery order    --list-id ID --retailer costco
+skylight grocery order    --list-id ID [--retailer costco] [--dry-run]                       # Instacart (default)
+skylight grocery order    --list-id ID --provider walmart [--dry-run]                       # Walmart (beta), needs a saved store
+skylight grocery stores   --retailer walmart --postal-code ZIP
+skylight grocery store-preference [--retailer walmart]
+skylight grocery store-preference set --retailer walmart --postal-code ZIP --store-id ID [--dry-run]
 skylight grocery clear    --list-id ID
 ```
+
+`grocery order` sends a list to Instacart by default and prints the Instacart order URL; `--retailer` picks an Instacart retailer.
+
+`--provider walmart` (beta, as in the Skylight app) orders from Walmart instead. The list's items are matched to Walmart products (`POST grocery/item_matches`), the matched products go to a Walmart cart (`POST grocery/handoffs`, one line per product with the quantities of every list item that picked it added up, as in the app), and the cart URL is printed. Items with no match are listed so you can add them on walmart.com by hand. Walmart ordering requires the household's saved Walmart store: item matching takes no store and uses the saved one (the API answers `store_preference_missing` without it), so there is no per-order store option. Find store IDs with `grocery stores` (`--output table` shows ID, name, address and distance) and save one with `grocery store-preference set`. Without a saved store, `grocery order --provider walmart` stops and prints those two commands; an empty list stops with a message too. `--retailer` is Instacart-only.
+
+In JSON output the Walmart order carries `url`, the matched `store` (`store_id`, `name`, `address`), the cart `items` sent (`product_id`, `quantity`), and the `matched` and `unmatched` list items (`list_item_id`, `label`, `product`, `alternatives`; a product has `id`, `name`, `brand`, `image_url`, `price_cents`, `currency`, `size`, `size_unit_name`, `quantity`, `unit_of_order`, `common`). `--output table` prints the cart URL, a table of matched items (item, product, brand, price, quantity) and the labels of unmatched ones.
 
 ## Status, Home, Analytics & Watch
 

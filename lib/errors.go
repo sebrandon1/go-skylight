@@ -1,6 +1,8 @@
 package lib
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -54,4 +56,30 @@ func parseNotFoundPath(urlPath string) (resource, id string) {
 // parseRetryAfter parses an HTTP Retry-After header value per RFC 9110.
 func parseRetryAfter(header string) time.Duration {
 	return httpx.ParseRetryAfter(header)
+}
+
+// APIErrorCode returns the "code" field of the API error body carried by err
+// (for example "store_preference_missing" in
+// {"errors":["No store preference"],"code":"store_preference_missing"}), or ""
+// when err is not a *ValidationError or *HTTPError or its body has no code.
+// A 404 is reported as a *NotFoundError, which does not keep the body.
+func APIErrorCode(err error) string {
+	var body string
+	var vErr *ValidationError
+	var hErr *HTTPError
+	switch {
+	case errors.As(err, &vErr):
+		body = vErr.Body
+	case errors.As(err, &hErr):
+		body = hErr.Body
+	default:
+		return ""
+	}
+	var parsed struct {
+		Code string `json:"code"`
+	}
+	if json.Unmarshal([]byte(body), &parsed) != nil {
+		return ""
+	}
+	return parsed.Code
 }

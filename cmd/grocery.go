@@ -24,8 +24,8 @@ var groceryCmd = &cobra.Command{
 	Long: `Manage grocery lists and items on a Skylight frame.
 
 Use "grocery create" to start a new list, "grocery add" to append items,
-and "grocery organize" to group items by aisle. "grocery order" places an
-Instacart order from a list. Lists can also be seeded from a meal recipe
+and "grocery organize" to group items by aisle. "grocery order" sends a
+list to Instacart, or to a Walmart cart (beta). Lists can also be seeded from a meal recipe
 with "grocery add-recipe".
 
   # Create a grocery list, then add items to it
@@ -113,28 +113,33 @@ var groceryOrganizeCmd = &cobra.Command{
 
 var groceryOrderCmd = &cobra.Command{
 	Use:   "order",
-	Short: "Send grocery list to Instacart",
+	Short: "Send a grocery list to Instacart or Walmart (beta)",
+	Long: `Send a grocery list to a grocery provider.
+
+With --provider instacart (the default) the list goes to Instacart and the
+Instacart order URL is printed. --retailer picks an Instacart retailer
+(e.g. costco).
+
+With --provider walmart (beta, as in the Skylight app) the list's items are
+matched to Walmart products, the matched items are put in a Walmart cart, and
+the cart URL is printed along with the items that found no match (add those
+on walmart.com by hand). This uses the household's saved Walmart store, which
+must be set first:
+
+  skylight grocery stores --retailer walmart --postal-code 10001 -o table
+  skylight grocery store-preference set --retailer walmart --postal-code 10001 --store-id 3520
+
+Examples:
+
+  skylight grocery order --list-id 12345678
+  skylight grocery order --list-id 12345678 --retailer costco
+  skylight grocery order --list-id 12345678 --provider walmart -o table
+  skylight grocery order --list-id 12345678 --provider walmart --dry-run`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireFrameID(); err != nil {
 			return err
 		}
-
-		client, err := getClient()
-		if err != nil {
-			return err
-		}
-
-		url, err := client.OrderGroceryList(cmd.Context(), frameID, groceryListID, groceryRetailer)
-		if err != nil {
-			return fmt.Errorf("ordering grocery list: %w", err)
-		}
-
-		if url != "" {
-			fmt.Printf("Order URL: %s\n", url)
-		} else {
-			printSuccess("Order submitted successfully")
-		}
-		return nil
+		return runGroceryOrder(cmd)
 	},
 }
 
@@ -371,7 +376,9 @@ func init() {
 	markFlagRequired(groceryOrganizeCmd, "list-id")
 
 	groceryOrderCmd.Flags().StringVar(&groceryListID, "list-id", "", "List ID")
-	groceryOrderCmd.Flags().StringVar(&groceryRetailer, "retailer", "", "Retailer slug (e.g. costco)")
+	groceryOrderCmd.Flags().StringVar(&groceryProvider, "provider", providerInstacart, "Grocery provider: instacart or walmart (beta)")
+	groceryOrderCmd.Flags().StringVar(&groceryRetailer, flagRetailer, "", "Instacart retailer slug (e.g. costco); instacart provider only")
+	groceryOrderCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without making API calls")
 	markFlagRequired(groceryOrderCmd, "list-id")
 
 	groceryDeleteCmd.Flags().StringVar(&groceryListID, "list-id", "", "Grocery list ID to delete")

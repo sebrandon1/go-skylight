@@ -231,8 +231,14 @@ func (c *Client) OrganizeGroceryList(ctx context.Context, frameID, listID string
 	return nil
 }
 
-// OrderGroceryList sends the grocery list to an Instacart order.
-// retailer may be empty (default) or a specific retailer slug (e.g. "costco").
+// OrderGroceryList sends the grocery list to an Instacart order and returns
+// the Instacart redirect URL. retailer may be empty (default) or an Instacart
+// retailer slug (e.g. "costco").
+//
+// Walmart does not go through this endpoint. To order from Walmart, pick a
+// store (ListGroceryStores, SetGroceryStorePreference), match the list with
+// MatchGroceryItems, then send the matched items to the cart with
+// CreateGroceryHandoff.
 func (c *Client) OrderGroceryList(ctx context.Context, frameID, listID, retailer string) (string, error) {
 	body := struct {
 		Retailer string `json:"retailer,omitempty"`

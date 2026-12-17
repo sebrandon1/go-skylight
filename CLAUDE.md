@@ -1,6 +1,6 @@
 # go-skylight
 
-Go CLI and client library for the [Skylight Calendar](https://www.ourskylight.com/) API. Provides command-line access to manage frames, calendars, chores, rewards, lists, meals, messages, Buddy stories, household members, photos, routines, groceries, and family member categories on Skylight devices.
+Go CLI and client library for the [Skylight Calendar](https://www.ourskylight.com/) API. Provides command-line access to manage frames, calendars, chores, rewards, lists, meals, messages, Buddy stories, household members, photos, routines, groceries (Instacart or Walmart ordering), and family member categories on Skylight devices.
 
 ## Go Version
 
@@ -62,6 +62,7 @@ cmd/                           # Cobra command definitions
   photo.go                     # photo list, upload, delete, download
   routine.go                   # routine list, habits, get, create, update, delete
   grocery.go                   # grocery list, create, show, delete, add, add-recipe, update-item, delete-item, organize, order, clear
+  grocery_store.go             # grocery stores, store-preference [set], and the Walmart (beta) path of grocery order
   bounty.go                    # bounty (chore + reward pair) create/list/update/delete
   rotation.go                  # chore rotation — generate rotating assignments across members
   addon.go                     # addon list|settings|set — frame add-ons, household add-on switches
@@ -84,7 +85,7 @@ lib/                           # API client library
   session.go                   # Login (POST /api/sessions), OAuth2 refresh token flow
   structs.go                   # All API types and request/response structs
   options.go                   # ClientOption functional options (WithBaseURL, WithHTTPClient, WithAPIVersion, WithRetry, WithRateLimit, WithLogger)
-  errors.go                    # Typed errors: AuthError, NotFoundError, RateLimitError, NetworkError, ValidationError; IsAuthError/IsRateLimited/IsValidation helpers
+  errors.go                    # Typed errors: AuthError, NotFoundError, RateLimitError, NetworkError, ValidationError; IsAuthError/IsRateLimited/IsValidation helpers; APIErrorCode reads an error body's "code"
   retry.go                     # Retry with exponential backoff, jitter, and rate limiting
   poller.go                    # RewardsPoller — background poll loop with persistent dedup state
   doc.go                       # Package-level godoc
@@ -102,6 +103,7 @@ lib/                           # API client library
   sleep_schedule.go            # Per-device sleep schedule blocks (kind sleep|wake|screensaver) CRUD; WeeklyRRule day helper
   list.go                      # List CRUD, list item CRUD, task box items
   meal.go                      # Recipes, meal sittings, meal categories, grocery list
+  grocery_store.go             # Walmart (beta) grocery flow: store search, store preference, item matches, cart handoff (HandoffItems aggregates by product), GroceryErr* error codes
   reward.go                    # Reward CRUD, redeem/unredeem, points, remove-stars (JSON-API format)
   bounty.go                    # Bounty (chore + reward pair) create, list, update, delete
   rotation.go                  # Chore rotation generator (rotating assignments across members)
@@ -193,7 +195,7 @@ SKYLIGHT_QUIET=false
 - `frame schedule list|get|create|update|delete` -- Per-device sleep mode, OK-to-Wake light and screensaver schedule blocks (`--kind sleep|wake|screensaver`, `--start/--end HH:MM`, `--days mon,tue|weekdays|weekends|daily`, `--light-color`, `--light-brightness`; `--device-id` auto-selects a frame's only device)
 - `photo list|upload|delete|download` -- Photo and video management
 - `routine list|habits|get|create|update|delete` -- Routine management (a routine is a recurring chore with a morning/afternoon/evening time slot; `habits` lists habit-tracked routines with streaks)
-- `grocery list|create|show|delete|add|add-recipe|update-item|delete-item|organize|order|clear` -- Grocery list management (Instacart ordering)
+- `grocery list|create|show|delete|add|add-recipe|update-item|delete-item|organize|order|stores|store-preference [set]|clear` -- Grocery list management (`order --provider instacart` (default, `--retailer` slug) or `--provider walmart` (beta: item matches + cart handoff; requires a saved store preference); `stores --retailer walmart --postal-code ZIP`; `store-preference set --store-id ID --postal-code ZIP`)
 - `addon list|settings|set` -- Frame add-ons, plus the household add-on switches (Disney Mode)
 - `buddy character get|set`, `buddy accessories [unlock]` -- A profile's Buddy character (kind, color, worn accessories) and its accessory shop (`unlock` spends the profile's stars; supports `--dry-run`)
 

@@ -1770,3 +1770,183 @@ type buddyAccessoryUnlockResponse struct {
 		RewardPoints BuddyRewardPoints `json:"reward_points"`
 	} `json:"meta"`
 }
+
+// RetailerWalmart is the retailer slug for Walmart grocery ordering
+// (store search, store preference, item matching and cart handoff).
+const RetailerWalmart = "walmart"
+
+// GroceryStore is a retailer store near a postal code, as returned by
+// GET /frames/{id}/grocery/stores. Distance is in DistanceUnit (e.g. "mi").
+type GroceryStore struct {
+	ID           string  `json:"id"`
+	Retailer     string  `json:"retailer"`
+	Name         string  `json:"name"`
+	Address      string  `json:"address"`
+	City         string  `json:"city"`
+	State        string  `json:"state"`
+	PostalCode   string  `json:"postal_code"`
+	Distance     float64 `json:"distance"`
+	DistanceUnit string  `json:"distance_unit"`
+}
+
+// groceryStoreAPIEntry is a grocery_store item in JSON-API format.
+type groceryStoreAPIEntry struct {
+	ID         string       `json:"id"`
+	Attributes GroceryStore `json:"attributes"`
+}
+
+func (e *groceryStoreAPIEntry) toGroceryStore() GroceryStore {
+	s := e.Attributes
+	s.ID = e.ID
+	return s
+}
+
+// groceryStoresAPIResponse wraps the JSON-API envelope for store search results.
+type groceryStoresAPIResponse struct {
+	Data []groceryStoreAPIEntry `json:"data"`
+}
+
+// GroceryStorePreference is the store a household has saved for a retailer
+// (GET/PUT /frames/{id}/grocery/store_preference). PostalCode is the
+// store's; HouseholdPostalCode is the one the store was searched near.
+type GroceryStorePreference struct {
+	ID                  string `json:"id"`
+	Retailer            string `json:"retailer"`
+	HouseholdPostalCode string `json:"household_postal_code"`
+	StoreID             string `json:"store_id"`
+	Name                string `json:"name"`
+	Address             string `json:"address"`
+	City                string `json:"city"`
+	State               string `json:"state"`
+	PostalCode          string `json:"postal_code"`
+}
+
+// groceryStorePreferenceAPIResponse wraps the JSON-API envelope of a
+// grocery_store_preference.
+type groceryStorePreferenceAPIResponse struct {
+	Data struct {
+		ID         string                 `json:"id"`
+		Attributes GroceryStorePreference `json:"attributes"`
+	} `json:"data"`
+}
+
+func (r *groceryStorePreferenceAPIResponse) toPreference() *GroceryStorePreference {
+	p := r.Data.Attributes
+	p.ID = r.Data.ID
+	return &p
+}
+
+// GroceryStorePreferenceData is the body of PUT /frames/{id}/grocery/store_preference.
+type GroceryStorePreferenceData struct {
+	Retailer            string `json:"retailer"`
+	HouseholdPostalCode string `json:"household_postal_code"`
+	StoreID             string `json:"store_id"`
+}
+
+// GroceryProduct is a retailer product offered for a grocery list item.
+// PriceCents is nil when the retailer gave no price; Quantity is how many
+// units the app puts in the cart (at least 1).
+type GroceryProduct struct {
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Brand        string   `json:"brand"`
+	ImageURL     string   `json:"image_url"`
+	PriceCents   *int     `json:"price_cents"`
+	Currency     string   `json:"currency"`
+	Size         *float64 `json:"size"`
+	SizeUnitName string   `json:"size_unit_name"`
+	Quantity     int      `json:"quantity"`
+	UnitOfOrder  string   `json:"unit_of_order"`
+	Common       *bool    `json:"common"`
+}
+
+// GroceryItemMatch is one grocery list item and the product matched to it.
+// Product is nil when nothing matched; Alternatives are other candidates.
+type GroceryItemMatch struct {
+	ListItemID   string           `json:"list_item_id"`
+	Label        string           `json:"label"`
+	Product      *GroceryProduct  `json:"product"`
+	Alternatives []GroceryProduct `json:"alternatives"`
+}
+
+// GroceryMatchStore is the store the items were matched at (the household's
+// saved store for the retailer).
+type GroceryMatchStore struct {
+	StoreID string `json:"store_id"`
+	Name    string `json:"name"`
+	Address string `json:"address"`
+}
+
+// GroceryItemMatches is the response of POST /frames/{id}/grocery/item_matches.
+type GroceryItemMatches struct {
+	Store   GroceryMatchStore  `json:"store"`
+	Matches []GroceryItemMatch `json:"matches"`
+}
+
+// Matched returns the matches that have a product.
+func (m *GroceryItemMatches) Matched() []GroceryItemMatch {
+	out := []GroceryItemMatch{}
+	for _, x := range m.Matches {
+		if x.Product != nil {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// Unmatched returns the matches with no product; their items must be added
+// on the retailer's site by hand.
+func (m *GroceryItemMatches) Unmatched() []GroceryItemMatch {
+	out := []GroceryItemMatch{}
+	for _, x := range m.Matches {
+		if x.Product == nil {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// HandoffItems builds the cart items for CreateGroceryHandoff the way the
+// Skylight app does: one entry per product ID, in first-seen order, whose
+// quantity is the sum of the product's quantity (1 when unset) over every
+// match that picked it.
+func (m *GroceryItemMatches) HandoffItems() []GroceryHandoffItem {
+	items := []GroceryHandoffItem{}
+	index := map[string]int{}
+	for _, x := range m.Matches {
+		if x.Product == nil {
+			continue
+		}
+		qty := x.Product.Quantity
+		if qty < 1 {
+			qty = 1
+		}
+		if i, ok := index[x.Product.ID]; ok {
+			items[i].Quantity += qty
+			continue
+		}
+		index[x.Product.ID] = len(items)
+		items = append(items, GroceryHandoffItem{ProductID: x.Product.ID, Quantity: qty})
+	}
+	return items
+}
+
+// GroceryHandoffItem is one cart line sent to the retailer.
+type GroceryHandoffItem struct {
+	ProductID string `json:"product_id"`
+	Quantity  int    `json:"quantity"`
+}
+
+// GroceryHandoffData is the body of POST /frames/{id}/grocery/handoffs.
+// StoreID is the store_id from the item matches response.
+type GroceryHandoffData struct {
+	Retailer string               `json:"retailer"`
+	StoreID  string               `json:"store_id"`
+	Items    []GroceryHandoffItem `json:"items"`
+}
+
+// GroceryHandoff is the response of POST /frames/{id}/grocery/handoffs: URL
+// opens the cart on the retailer's site.
+type GroceryHandoff struct {
+	URL string `json:"url"`
+}
