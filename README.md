@@ -20,7 +20,7 @@ Go CLI and client library for the [Skylight Calendar](https://www.ourskylight.co
 - Export/import for backup and migration between frames
 - Live change watcher with configurable resource polling
 - Weekly combined home view (events, tasks, lists, meals, routines) and quick frame status
-- Grocery list management with Instacart ordering and recipe ingredient import
+- Grocery list management with Instacart or Walmart (beta) ordering and recipe ingredient import
 - Go client library with retry, rate limiting, and typed errors
 - Docker images for `linux/amd64` and `linux/arm64`
 
@@ -91,7 +91,7 @@ Config file: `~/.skylight/config` (override with `--config`). CLI flags take pre
 | `meal` | Recipe CRUD, meal sittings, meal categories |
 | `photo` | Photo/video list, upload, download, delete |
 | `routine` | Routine create/get/list/habits/update/delete (a routine is a recurring chore with a morning/afternoon/evening slot; `habits` shows streaks) |
-| `grocery` | Grocery list management, Instacart ordering, recipe import |
+| `grocery` | Grocery list management, Instacart or Walmart (beta) ordering, Walmart store selection, recipe import |
 | `category` | Family member category management (list/create/update/delete) |
 | `profile` | Household member profile management (list/create/update/delete) |
 | `label` | Event/task label management (list/create/update/delete) |

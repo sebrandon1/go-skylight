@@ -210,5 +210,5 @@ if lib.IsValidation(err) { /* bad request */ }
 | Bounties | ✓ | ✓ | ✓ | ✓ | chore + reward pairs |
 | Rotations | — | ✓ | — | — | rotating chore assignments |
 | Routines | ✓ | ✓ | ✓ | ✓ | get/update supported; modeled as a chore with a time-of-day slot; `ListHabits` and `Routine.Habit` expose habit streaks |
-| Grocery | ✓ | ✓ | — | — | organize, order (Instacart), clear completed |
+| Grocery | ✓ | ✓ | — | — | organize, order (Instacart), Walmart store search, store preference, item matching and cart handoff (beta), clear completed |
 | Status / Home / Analytics / Watch | — | — | — | — | dashboards, stats, and live polling |

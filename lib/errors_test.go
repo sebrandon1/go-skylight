@@ -2,6 +2,7 @@ package lib
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -343,4 +344,24 @@ func TestErrorTypes(t *testing.T) {
 			t.Error("Unwrap should return cause")
 		}
 	})
+}
+
+func TestAPIErrorCode(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"validation with code", &ValidationError{StatusCode: 422, Body: `{"errors":["No store preference"],"code":"store_preference_missing"}`}, "store_preference_missing"},
+		{"wrapped http error", fmt.Errorf("ctx: %w", &HTTPError{StatusCode: 400, Body: `{"code":"bad_thing"}`}), "bad_thing"},
+		{"no code", &ValidationError{StatusCode: 422, Body: `{"title":["can't be blank"]}`}, ""},
+		{"non-JSON body", &HTTPError{StatusCode: 500, Body: "oops"}, ""},
+		{"not found carries no body", &NotFoundError{Resource: "x"}, ""},
+		{"nil", nil, ""},
+	}
+	for _, tt := range tests {
+		if got := APIErrorCode(tt.err); got != tt.want {
+			t.Errorf("%s: APIErrorCode = %q, want %q", tt.name, got, tt.want)
+		}
+	}
 }
