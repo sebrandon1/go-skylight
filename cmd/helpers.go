@@ -343,6 +343,10 @@ func printObjectTableOutput(data any) bool {
 		printGroceryStorePreferenceTable(v)
 	case *walmartOrderResult:
 		printWalmartOrderTable(v)
+	case *lib.MagicImportDetail:
+		printMagicImportDetailTable(v)
+	case []lib.MagicImport:
+		printMagicImportsTable(v)
 	default:
 		return false
 	}

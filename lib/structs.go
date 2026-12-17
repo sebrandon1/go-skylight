@@ -744,8 +744,10 @@ type Recipe struct {
 	URL            string   `json:"url,omitempty"`
 	ImageURL       string   `json:"image_url,omitempty"`
 	MealCategoryID string   `json:"meal_category_id,omitempty"`
-	CreatedAt      string   `json:"created_at,omitempty"`
-	UpdatedAt      string   `json:"updated_at,omitempty"`
+	// Status is set on drafts from a Magic Import.
+	Status    string `json:"status,omitempty"`
+	CreatedAt string `json:"created_at,omitempty"`
+	UpdatedAt string `json:"updated_at,omitempty"`
 }
 
 // RecipeData holds the recipe fields for create/update requests.
@@ -776,6 +778,7 @@ type recipeAPIEntry struct {
 		Ingredients []string `json:"ingredients"`
 		URL         string   `json:"url"`
 		ImageURL    string   `json:"image_url"`
+		Status      string   `json:"status"`
 		CreatedAt   string   `json:"created_at"`
 		UpdatedAt   string   `json:"updated_at"`
 	} `json:"attributes"`
@@ -794,6 +797,7 @@ func (e *recipeAPIEntry) toRecipe() Recipe {
 		Ingredients: e.Attributes.Ingredients,
 		URL:         e.Attributes.URL,
 		ImageURL:    e.Attributes.ImageURL,
+		Status:      e.Attributes.Status,
 		CreatedAt:   e.Attributes.CreatedAt,
 		UpdatedAt:   e.Attributes.UpdatedAt,
 	}
@@ -812,8 +816,10 @@ type MealSitting struct {
 	Date           string `json:"date,omitempty"`
 	// ProfileIDs are the Profiles (category IDs) the sitting is assigned to.
 	ProfileIDs []string `json:"profile_ids,omitempty"`
-	CreatedAt  string   `json:"created_at,omitempty"`
-	UpdatedAt  string   `json:"updated_at,omitempty"`
+	// Status is set on drafts from a Magic Import.
+	Status    string `json:"status,omitempty"`
+	CreatedAt string `json:"created_at,omitempty"`
+	UpdatedAt string `json:"updated_at,omitempty"`
 }
 
 // MealSittingData holds the meal sitting fields for create requests.
@@ -858,6 +864,7 @@ type mealSittingAPIEntry struct {
 	Attributes struct {
 		Summary   string   `json:"summary"`
 		Instances []string `json:"instances"`
+		Status    string   `json:"status"`
 	} `json:"attributes"`
 	Relationships struct {
 		MealCategory struct {
@@ -876,6 +883,7 @@ func (e *mealSittingAPIEntry) toMealSitting() MealSitting {
 	s := MealSitting{
 		ID:      e.ID,
 		Summary: e.Attributes.Summary,
+		Status:  e.Attributes.Status,
 	}
 	if len(e.Attributes.Instances) > 0 {
 		s.Date = e.Attributes.Instances[0]
@@ -1949,4 +1957,177 @@ type GroceryHandoffData struct {
 // opens the cart on the retailer's site.
 type GroceryHandoff struct {
 	URL string `json:"url"`
+}
+
+// MagicImport is one Magic Import run (the API calls it an "auto creation
+// intent"): text, a photo, an email attachment or a menu URL that Skylight's
+// AI parsed into events, recipes, meals or list items. With draft_first the
+// parsed items are drafts until approved (see ApproveMagicImportItems).
+//
+// Result is the engine's raw output and its shape depends on Engine and
+// status: an array of events for an approved event_importer import, an object
+// such as {"new_recipes":[...]} for meal_sittings_generator, or a text summary
+// (a JSON string) while the import awaits draft review. Status is one of
+// failed, retried, corrupted_upload, rejected, awaiting_upload,
+// partially_undone, too_large, no_results, restored_message, undone,
+// awaiting_approval, processing, approved, ready_for_draft_review or
+// partially_approved. AttachmentPutURL is a presigned upload URL and is
+// never serialized.
+type MagicImport struct {
+	ID                string          `json:"id"`
+	CreatedAt         string          `json:"created_at"`
+	CreatedVia        string          `json:"created_via,omitempty"`
+	Engine            string          `json:"engine"`
+	Status            string          `json:"status"`
+	Label             string          `json:"label,omitempty"`
+	ExternalResultURL string          `json:"external_result_url,omitempty"`
+	Result            json.RawMessage `json:"result,omitempty"`
+	RelatedImportIDs  []string        `json:"related_import_ids"`
+	AttachmentCount   int             `json:"attachment_count"`
+	ListID            string          `json:"list_id,omitempty"`
+	AttachmentPutURL  string          `json:"-"`
+}
+
+// ItemCount returns the number of items in Result: the array length, or for
+// an object the total length of its array values (e.g. new_recipes). ok is
+// false when Result is not an array or object, e.g. the text summary a draft
+// import reports.
+func (m *MagicImport) ItemCount() (n int, ok bool) {
+	var arr []json.RawMessage
+	if json.Unmarshal(m.Result, &arr) == nil {
+		return len(arr), true
+	}
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(m.Result, &obj) != nil {
+		return 0, false
+	}
+	for _, v := range obj {
+		if json.Unmarshal(v, &arr) == nil {
+			n += len(arr)
+		}
+	}
+	return n, true
+}
+
+// MagicImportItem is a list, list item or created item of a Magic Import.
+// created_items entries have Type "auto_created_item", with the model in
+// ClassName (e.g. "CalendarEvent") and a description in Title (the API's
+// label) and SubLabel (e.g. a date). Attributes keeps every attribute.
+type MagicImportItem struct {
+	ID         string          `json:"id"`
+	Type       string          `json:"type"`
+	ClassName  string          `json:"class_name,omitempty"`
+	Title      string          `json:"title,omitempty"`
+	SubLabel   string          `json:"sub_label,omitempty"`
+	ParentID   string          `json:"parent_id,omitempty"`
+	Status     string          `json:"status,omitempty"`
+	Destroyed  bool            `json:"destroyed,omitempty"`
+	Attributes json.RawMessage `json:"attributes,omitempty"`
+}
+
+// MagicImportDetail is a Magic Import with what it created: the items
+// (filled once approved) and the drafts of each kind.
+type MagicImportDetail struct {
+	MagicImport
+	Items          []MagicImportItem `json:"created_items"`
+	DraftEvents    []CalendarEvent   `json:"created_events"`
+	DraftRecipes   []Recipe          `json:"created_recipes"`
+	DraftMeals     []MealSitting     `json:"created_meals"`
+	DraftLists     []MagicImportItem `json:"created_lists"`
+	DraftListItems []MagicImportItem `json:"created_list_items"`
+}
+
+// MagicImportData is the body for creating a Magic Import from text.
+// DraftFirst makes the parsed items drafts that must be approved.
+// CategoryIDs assigns imported events to profiles; ContentURL is a menu or
+// web page to import; ListID targets an existing list for list engines.
+type MagicImportData struct {
+	Engine      string   `json:"engine"`
+	Text        string   `json:"text"`
+	CategoryIDs []string `json:"category_ids,omitempty"`
+	CreatedVia  string   `json:"created_via"`
+	ContentURL  string   `json:"content_url,omitempty"`
+	ListID      string   `json:"list_id,omitempty"`
+	DraftFirst  bool     `json:"draft_first"`
+}
+
+// magicImportAPIResponse wraps the JSON-API envelope for auto creation intent lists.
+type magicImportAPIResponse struct {
+	Data []magicImportAPIEntry `json:"data"`
+}
+
+// magicImportAPISingleResponse wraps the JSON-API envelope for one auto creation intent.
+type magicImportAPISingleResponse struct {
+	Data magicImportAPIEntry `json:"data"`
+}
+
+// magicImportAPIEntry is one auto_creation_intent in JSON-API format.
+type magicImportAPIEntry struct {
+	ID         flexString `json:"id"`
+	Attributes struct {
+		CreatedVia        string          `json:"created_via"`
+		CreatedAt         string          `json:"created_at"`
+		Label             *string         `json:"label"`
+		Engine            string          `json:"engine"`
+		Status            string          `json:"status"`
+		ExternalResultURL *string         `json:"external_result_url"`
+		Result            json.RawMessage `json:"result"`
+		RelatedImportIDs  []flexString    `json:"related_import_ids"`
+		AttachmentCount   int             `json:"attachment_count"`
+		AttachmentPutURL  *string         `json:"attachment_put_url"`
+	} `json:"attributes"`
+	Relationships struct {
+		List struct {
+			Data *struct {
+				ID flexString `json:"id"`
+			} `json:"data"`
+		} `json:"list"`
+	} `json:"relationships"`
+}
+
+func (e *magicImportAPIEntry) toMagicImport() MagicImport {
+	a := &e.Attributes
+	m := MagicImport{
+		ID:                string(e.ID),
+		CreatedAt:         a.CreatedAt,
+		CreatedVia:        a.CreatedVia,
+		Engine:            a.Engine,
+		Status:            a.Status,
+		Label:             derefString(a.Label),
+		ExternalResultURL: derefString(a.ExternalResultURL),
+		AttachmentCount:   a.AttachmentCount,
+		AttachmentPutURL:  derefString(a.AttachmentPutURL),
+		RelatedImportIDs:  make([]string, len(a.RelatedImportIDs)),
+	}
+	if len(a.Result) > 0 && !isJSONNull(a.Result) {
+		m.Result = a.Result
+	}
+	for i, id := range a.RelatedImportIDs {
+		m.RelatedImportIDs[i] = string(id)
+	}
+	if d := e.Relationships.List.Data; d != nil {
+		m.ListID = string(d.ID)
+	}
+	return m
+}
+
+// flexString decodes a JSON string or number (IDs arrive as either) into a string.
+type flexString string
+
+func (f *flexString) UnmarshalJSON(b []byte) error {
+	if isJSONNull(b) {
+		*f = ""
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		*f = flexString(s)
+		return nil
+	}
+	var n json.Number
+	if err := json.Unmarshal(b, &n); err != nil {
+		return err
+	}
+	*f = flexString(n.String())
+	return nil
 }

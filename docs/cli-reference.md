@@ -293,6 +293,26 @@ skylight member unblock --member-id ID [--dry-run]                        # alia
 - `block` removes a member's access. `unblock` restores it, and also approves a pending access request.
 - `status` is passed through from the API (`approved` for members with access).
 
+## Magic Import
+
+Magic Import uses AI to turn text, photos, emails and menu URLs into events, recipes, meals and list items. When drafts are on, the parsed items wait for you to review them. The API calls these runs "auto creation intents".
+
+```bash
+skylight magic-import list                    # ID, created, engine, status, source, item count
+skylight magic-import show --import-id ID     # the import, its drafts and the items it created
+skylight magic-import create --text TEXT [--url URL] [--category-id ID[,ID...]] [--engine ENGINE]
+                             [--list-id ID] [--draft=true|false] [--dry-run]
+skylight magic-import approve --import-id ID --type events|recipes|meals|list-items [--ids ID[,ID...]] [--dry-run]
+skylight magic-import undo --import-id ID [--dry-run] [--yes]
+```
+
+- `create` makes drafts unless you pass `--draft=false`. `--engine` defaults to `event_importer`, which turns text into calendar events. Other engines exist for recipes, meals, lists and menus. `--url` imports a menu or web page. `--category-id` assigns imported events to profiles.
+- A new import is `processing`, then `ready_for_draft_review` while its drafts wait. Other statuses include `approved`, `partially_approved`, `undone`, `partially_undone`, `no_results`, `failed` and `rejected`.
+- `show` lists the drafts of every type (events, recipes, meals, lists, list items), then the import's created items. Created items stay empty until drafts are approved. Each one names its model (`CalendarEvent`, ...) and has a label. Draft events are shown in the frame's time zone.
+- `approve` without `--ids` looks up the drafts of `--type` and approves the ones still waiting. For events, that means status `pending_draft_approval`. For recipes, meals and list items, it means no status or a pending/draft status. With `--dry-run` and no `--ids`, the drafts are still looked up, but nothing is approved.
+- `undo` reverses an import and discards its drafts.
+- `result` holds the engine's raw output, so its shape depends on the engine: an array, an object, or a text summary while drafts await review. `list` shows `-` as the item count for a text result. The presigned `attachment_put_url` is never printed.
+
 ## Frame
 
 ```bash
