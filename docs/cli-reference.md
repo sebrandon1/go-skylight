@@ -262,6 +262,21 @@ skylight message delete --message-id ID [--dry-run] [--yes]
 - `list` prints one row per delivery, so a recurring message shows once for each occurrence, all with the same ID.
 - Recurring deliveries keep a fixed UTC time, so the local delivery time moves an hour across a daylight saving change. This is server behavior.
 
+## Buddy Stories
+
+Audio stories that a Skylight Buddy plays. The story catalog is account-wide, so `story list` needs no `--frame-id`.
+
+```bash
+skylight story list                     # table: ID, title, author, narrator, duration (m:ss)
+skylight story play --story-id ID [--device-id ID] [--position 90|1m30s] [--dry-run]
+```
+
+- `play` targets a Buddy device (role `buddy` in `skylight frame devices`). Without `--device-id`, it uses the frame's only Buddy. If the frame has none or several, it fails and lists the devices.
+- `--position` starts partway through, in seconds (`90`) or as a duration (`1m30s`). By default the story plays from the start.
+- The API rejects a device that is not a Buddy, and the command prints its error message.
+- JSON output includes each story's `audio_url`. That URL is presigned, so don't share it. Table output leaves it out.
+- Only the `play` command is supported. Pause and stop aren't implemented yet because the API endpoints for them haven't been confirmed.
+
 ## Frame
 
 ```bash

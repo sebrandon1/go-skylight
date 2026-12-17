@@ -316,7 +316,7 @@ func printTableOutputMore(data any) bool {
 }
 
 // printObjectTableOutput renders single-object results (views and settings)
-// rather than lists.
+// and list types that overflow printTableOutputMore.
 func printObjectTableOutput(data any) bool {
 	switch v := data.(type) {
 	case *lib.AllTasks:
@@ -325,6 +325,8 @@ func printObjectTableOutput(data any) bool {
 		printTaskNotificationsTable(v)
 	case *lib.HouseholdConfig:
 		printHouseholdConfigTable(v)
+	case []lib.Story:
+		printStoriesTable(v)
 	default:
 		return false
 	}

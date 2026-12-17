@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - `--category-id` on `calendar create`, `create-countdown` and `update` is repeatable and comma-separated, assigning an event to several Profiles. On `update` it replaces the event's Profiles, and `--category-id=` clears them. `CalendarEventData.ClearCategories` sends `category_ids: []` (#612)
 - `CalendarEventData` sends `Location`, `Timezone` and `RRule` (#609)
 - `calendar month`: calendar events as Mon-Sun weeks. By default it shows 5 weeks (`--weeks N`) starting with the current week in the frame's timezone, like Skylight's month view; `--month YYYY-MM` shows that whole month. Weather is not included, since the API returns none (#310)
+- `story list` and `story play` for Skylight Buddy audio stories. `play` starts a story on a Buddy device, optionally from `--position`. Without `--device-id`, it uses the frame's only Buddy. The library adds `ListStories`, `PlayStory` and the `Story` type (#615)
 
 ### Changed
 - `calendar create` and `update` send `category_ids` instead of the single `category_id`. Through the API, a single `category_id` on update also replaced every Profile the event had (#612)

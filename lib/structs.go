@@ -1450,3 +1450,43 @@ func (e *messageAPIEntry) toMessage() Message {
 	}
 	return m
 }
+
+// DeviceRoleBuddy is the Device.Role of a Skylight Buddy, the device that
+// plays audio stories.
+const DeviceRoleBuddy = "buddy"
+
+// Story is an audio story from the Skylight catalog that a Buddy device can
+// play. AudioURL is a short-lived presigned URL; treat it as a credential and
+// keep it out of logs.
+type Story struct {
+	ID              string `json:"id"`
+	Key             string `json:"key,omitempty"`
+	Locale          string `json:"locale,omitempty"`
+	Title           string `json:"title"`
+	Author          string `json:"author,omitempty"`
+	Narrator        string `json:"narrator,omitempty"`
+	Description     string `json:"description,omitempty"`
+	DurationSeconds int    `json:"duration_seconds"`
+	Color           string `json:"color,omitempty"`
+	AudioURL        string `json:"audio_url,omitempty"`
+	ThumbnailURL    string `json:"thumbnail_url,omitempty"`
+	HeroURL         string `json:"hero_url,omitempty"`
+}
+
+// storyAPIResponse wraps the JSON-API envelope for story list responses.
+type storyAPIResponse struct {
+	Data []storyAPIEntry `json:"data"`
+}
+
+// storyAPIEntry represents a single story in JSON-API format. The
+// attributes share Story's JSON names, so they decode straight into it.
+type storyAPIEntry struct {
+	ID         string `json:"id"`
+	Attributes Story  `json:"attributes"`
+}
+
+func (e *storyAPIEntry) toStory() Story {
+	s := e.Attributes
+	s.ID = e.ID
+	return s
+}

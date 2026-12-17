@@ -434,3 +434,15 @@ func printMessagesTable(messages []lib.Message) {
 	}
 	w.Flush()
 }
+
+// printStoriesTable renders the story catalog. AudioURL is a presigned URL,
+// so it is deliberately left out of the table.
+func printStoriesTable(stories []lib.Story) {
+	w := newTableWriter()
+	fmt.Fprintln(w, "ID\tTITLE\tAUTHOR\tNARRATOR\tDURATION")
+	for _, s := range stories {
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n",
+			s.ID, s.Title, dashIfEmpty(s.Author), dashIfEmpty(s.Narrator), formatStoryDuration(s.DurationSeconds))
+	}
+	w.Flush()
+}
