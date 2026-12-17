@@ -28,12 +28,18 @@ func weekStart(date string) (time.Time, error) {
 			return time.Time{}, fmt.Errorf("invalid date %q: use YYYY-MM-DD format", date)
 		}
 	}
+	return mondayOf(t), nil
+}
+
+// mondayOf returns midnight UTC on the Monday of the week containing t's
+// calendar date (as seen in t's own location).
+func mondayOf(t time.Time) time.Time {
 	wd := int(t.Weekday())
 	if wd == 0 {
 		wd = 7 // Sunday = 7 in ISO week
 	}
-	monday := t.AddDate(0, 0, -(wd - 1))
-	return time.Date(monday.Year(), monday.Month(), monday.Day(), 0, 0, 0, 0, time.UTC), nil
+	d := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+	return d.AddDate(0, 0, -(wd - 1))
 }
 
 // buildWeekSlots creates 7 Mon–Sun slots, groups items by date, and sorts each

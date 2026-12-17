@@ -70,12 +70,15 @@ skylight calendar source-enable --source-id ID
 skylight calendar source-disable --source-id ID
 skylight calendar create-countdown --title TITLE --date DATE [--category-id ID ...] [--emoji-icon EMOJI]
 skylight calendar week [--date DATE]
+skylight calendar month [--weeks N | --month YYYY-MM]   # default: 5 weeks from the current week
 skylight calendar schedule [--date DATE] [--days N]   # agenda view; default: today (UTC), 3 days
 ```
 
 Events carry an `emoji_icon`, which Skylight shows on event buttons and cards (for example on Buddy). It is returned in JSON output, and `--output table` prefixes it to the title. On `calendar update`, `--emoji-icon` is sent only when given, and an empty value is ignored, so an emoji can be changed but not removed. Events report every assigned profile in `category_ids`, and the first one as `category_id`.
 
 `--category-id` takes profile IDs from `skylight profile list`. Repeat it or pass a comma-separated list to assign an event to several profiles. On `calendar update` it replaces all of the event's profiles, and `--category-id=` (empty) removes them all. Without the flag, the profiles are left as they are. The JSON printed after `create` and `update` shows only one profile, because that is all the API returns there. Use `calendar get` to see them all.
+
+`calendar month` shows events as Mon-Sun weeks. By default it starts with the current week, in the frame's timezone, and runs for `--weeks` weeks (default 5, at most 12), like Skylight's own month view. `--month YYYY-MM` shows that calendar month instead, from the week holding the 1st through the week holding the last day, so days from the neighboring months fill out the first and last weeks. The two flags can't be combined. JSON output is a list of weeks, each with a `week_start` date and the seven `days` that `calendar week` prints. `--output table` prints one week table per week. Weather is not shown, because the Skylight API does not return any weather data.
 
 A countdown is an ordinary all-day event with `countdown_enabled: true`, which every event reports. `create-countdown` creates one, and `calendar update --countdown=true|false` turns the countdown on or off for any existing event.
 

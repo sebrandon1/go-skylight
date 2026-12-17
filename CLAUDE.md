@@ -42,6 +42,7 @@ cmd/                           # Cobra command definitions
   calendar.go                  # calendar list, get, create, create-countdown, day, week, schedule, update, delete, sources, source-enable/disable
   calendar_schedule.go         # `schedule` subcommand — agenda view builder
   calendar_week.go             # Weekly calendar view builder (Mon-Sun slots)
+  calendar_month.go            # `month` subcommand — Mon-Sun weeks from the current week, or a full --month YYYY-MM grid
   chore.go                     # chore list (with --week), get, search, create, update, delete, complete, skip, claim, all (also registers the `task all` alias)
   chore_notifications.go       # chore notifications show|set — frame-wide task notification settings
   chore_streak.go              # chore streak — per-assignee completion streak stats
@@ -169,7 +170,7 @@ SKYLIGHT_QUIET=false
 
 ### Resource Commands
 
-- `calendar list|get|create|create-countdown|day|week|schedule|update|delete|sources|source-enable|source-disable` -- Calendar events and source calendars
+- `calendar list|get|create|create-countdown|day|week|month|schedule|update|delete|sources|source-enable|source-disable` -- Calendar events and source calendars (`month` shows 5 Mon-Sun weeks from the current week by default, or a full month with `--month YYYY-MM`; no weather, the API has none)
 - `chore list|get|search|create|update|delete|complete|skip|claim|streak|all|notifications show|set` -- Chore management (list supports `--week` for weekly view; `all` is the All Tasks view, also available as the top-level alias `task all`; create/update accept `--due-time HH:MM`; create supports `--assignee-ids` (linked tasks); delete supports `--apply-to-profiles all|one`)
 - `reward list|get|create|update|delete|redeem|unredeem|points|remove-stars` -- Rewards and point management
 - `list all|info|create|update|delete|add-item|update-item|delete-item|delete-section|reorder-item|clear-completed|task-box-item` -- List management
