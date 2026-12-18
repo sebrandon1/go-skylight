@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v0.2.14] - 2026-12-18
+
 ### Added
 - `buddy` command group for a profile's Buddy character: `buddy character get|set` reads and changes its kind, color (#346) and worn accessories (hat, shirt, pants, shoes); `buddy accessories` lists the accessory shop with the profile's star balance; `buddy accessories unlock` unlocks an accessory, spending stars. Library: `GetBuddyCharacter`, `UpdateBuddyCharacter`, `ListBuddyAccessories`, `UnlockBuddyAccessory` (#463, #346)
 - Calendar events assigned to several Profiles: `CalendarEvent.CategoryIDs` lists all of them, and `import` restores all of them. Calendar events also expose `Location`, `Timezone`, `Status`, `Kind`, `Source`, `CalendarID`, `OwnerEmail`, `UID`, `InvitedEmails`, `Recurring`, `RRule`, `MasterEventID` and `Editable` (#607)
