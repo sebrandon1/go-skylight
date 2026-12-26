@@ -1,0 +1,43 @@
+{
+  "events": [
+    {
+      "id": "e1",
+      "summary": "Meeting",
+      "starts_at": "<date>",
+      "all_day": false,
+      "recurring": false,
+      "editable": false,
+      "countdown_enabled": false
+    }
+  ],
+  "lists": [
+    {
+      "id": "l1",
+      "label": "Groceries",
+      "hide_from_frame": false
+    }
+  ],
+  "meals": [
+    {
+      "id": "s1",
+      "summary": "Dinner"
+    }
+  ],
+  "routines": [
+    {
+      "id": "r1",
+      "title": "Morning Routine",
+      "time_of_day": "morning"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "c1",
+      "title": "Dishes",
+      "status": "pending",
+      "recurring": false
+    }
+  ],
+  "week_end": "<date>",
+  "week_start": "<date>"
+}

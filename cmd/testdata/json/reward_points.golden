@@ -1,0 +1,12 @@
+[
+  {
+    "category_id": "1",
+    "name": "Sam",
+    "balance": 12
+  },
+  {
+    "category_id": "2",
+    "name": "Alex",
+    "balance": 4
+  }
+]

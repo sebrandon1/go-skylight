@@ -1,0 +1,16 @@
+{
+  "active_lists": 1,
+  "events_today": 1,
+  "frame": "Kitchen",
+  "incomplete_list_items": 1,
+  "meal_sittings_today": 1,
+  "pending_chores": 1,
+  "points": [
+    {
+      "category_id": "1",
+      "name": "Mom",
+      "balance": 42
+    }
+  ],
+  "routines": 1
+}

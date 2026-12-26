@@ -151,10 +151,12 @@ type AnalyticsStats struct {
 }
 
 type AssigneeStats struct {
+	CategoryID      string  `json:"category_id"`
 	Name            string  `json:"name"`
 	TotalChores     int     `json:"total_chores"`
 	CompletedChores int     `json:"completed_chores"`
 	CompletionRate  float64 `json:"completion_rate"`
+	PointsEarned    int     `json:"points_earned"` // points of the chores completed in the window
 	PointBalance    int     `json:"point_balance"`
 }
 
@@ -175,17 +177,19 @@ type CalendarActivityStats struct {
 }
 
 type choreCount struct {
-	total     int
-	completed int
+	total        int
+	completed    int
+	pointsEarned int
 }
 
-func incrChoreCount(m map[string]*choreCount, key, status string) {
+func incrChoreCount(m map[string]*choreCount, key string, c lib.Chore) {
 	if m[key] == nil {
 		m[key] = &choreCount{}
 	}
 	m[key].total++
-	if status == lib.ChoreStatusComplete {
+	if c.Status == lib.ChoreStatusComplete {
 		m[key].completed++
+		m[key].pointsEarned += c.Points
 	}
 }
 
@@ -194,9 +198,9 @@ func tallyChores(chores []lib.Chore) (assigneeTotals map[string]*choreCount, cho
 	choreTitleMap = make(map[string]*choreCount)
 	for _, c := range chores {
 		if c.AssigneeID != "" {
-			incrChoreCount(assigneeTotals, c.AssigneeID, c.Status)
+			incrChoreCount(assigneeTotals, c.AssigneeID, c)
 		}
-		incrChoreCount(choreTitleMap, c.Title, c.Status)
+		incrChoreCount(choreTitleMap, c.Title, c)
 	}
 	return
 }
@@ -221,10 +225,12 @@ func buildAssigneeStats(assigneeTotals map[string]*choreCount, catNames map[stri
 			fmt.Fprintf(os.Stderr, "Warning: analytics: skipping point balance for category id %q: not numeric\n", id)
 		}
 		assignees = append(assignees, AssigneeStats{
+			CategoryID:      id,
 			Name:            name,
 			TotalChores:     counts.total,
 			CompletedChores: counts.completed,
 			CompletionRate:  rate,
+			PointsEarned:    counts.pointsEarned,
 			PointBalance:    pointBalance,
 		})
 	}
@@ -237,7 +243,13 @@ func buildTopChores(choreTitleMap map[string]*choreCount) []ChoreFrequency {
 	for title, counts := range choreTitleMap {
 		topChores = append(topChores, ChoreFrequency{Title: title, Count: counts.total, Completed: counts.completed})
 	}
-	sort.Slice(topChores, func(i, j int) bool { return topChores[i].Count > topChores[j].Count })
+	// Ties sort by title so the output doesn't depend on map iteration order.
+	sort.Slice(topChores, func(i, j int) bool {
+		if topChores[i].Count != topChores[j].Count {
+			return topChores[i].Count > topChores[j].Count
+		}
+		return topChores[i].Title < topChores[j].Title
+	})
 	if len(topChores) > 5 {
 		topChores = topChores[:5]
 	}
@@ -300,10 +312,10 @@ func printAnalyticsText(s AnalyticsStats) {
 		fmt.Println("  (none)")
 	} else {
 		w := newTableWriter()
-		fmt.Fprintln(w, "NAME\tCOMPLETED/TOTAL\tCOMPLETION RATE\tPOINTS")
+		fmt.Fprintln(w, "NAME\tCOMPLETED/TOTAL\tCOMPLETION RATE\tEARNED\tPOINTS")
 		for _, a := range s.Assignees {
-			fmt.Fprintf(w, "%s\t%d/%d\t%.1f%%\t%d\n",
-				a.Name, a.CompletedChores, a.TotalChores, a.CompletionRate, a.PointBalance)
+			fmt.Fprintf(w, "%s\t%d/%d\t%.1f%%\t%d\t%d\n",
+				a.Name, a.CompletedChores, a.TotalChores, a.CompletionRate, a.PointsEarned, a.PointBalance)
 		}
 		w.Flush()
 	}

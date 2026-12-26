@@ -1,0 +1,88 @@
+{
+  "exported_at": "<date>",
+  "frame_id": "test-frame",
+  "chores": [
+    {
+      "id": "c1",
+      "title": "Dishes",
+      "start_time": "19:00",
+      "emoji_icon": "🍽️",
+      "recurring": false
+    },
+    {
+      "id": "rt1",
+      "title": "Morning Routine",
+      "emoji_icon": "🪥",
+      "points": 1,
+      "recurring": false,
+      "routine": true,
+      "recurrence_set": [
+        "RRULE:FREQ=DAILY;INTERVAL=1;BYHOUR=6"
+      ],
+      "track_habit": true
+    }
+  ],
+  "rewards": [
+    {
+      "id": "r1",
+      "title": "Ice cream",
+      "points": 5,
+      "redeemed": false,
+      "description": "Two scoops",
+      "respawn_on_redemption": true
+    }
+  ],
+  "lists": [
+    {
+      "id": "l1",
+      "label": "Groceries",
+      "hide_from_frame": false,
+      "list_items": [
+        {
+          "id": "i1",
+          "label": "Milk",
+          "completed": true,
+          "status": "completed",
+          "position": 1,
+          "section": "Dairy"
+        }
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "id": "rc1",
+      "summary": "Tacos"
+    }
+  ],
+  "calendar_events": [
+    {
+      "id": "e1",
+      "summary": "Meeting",
+      "starts_at": "<date>",
+      "all_day": false,
+      "recurring": false,
+      "editable": false,
+      "countdown_enabled": false
+    }
+  ],
+  "routines": [
+    {
+      "id": "rt1",
+      "title": "Morning Routine",
+      "time_of_day": "morning",
+      "emoji_icon": "🪥",
+      "points": 1,
+      "track_habit": true
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat1",
+      "label": "Alice",
+      "color": "blue",
+      "linked_to_profile": false,
+      "selected_for_chore_chart": false
+    }
+  ]
+}

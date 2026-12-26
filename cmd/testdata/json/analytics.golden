@@ -1,0 +1,45 @@
+{
+  "period_days": 7,
+  "start_date": "2026-12-14",
+  "end_date": "2026-12-20",
+  "assignees": [
+    {
+      "category_id": "2",
+      "name": "Alex",
+      "total_chores": 1,
+      "completed_chores": 0,
+      "completion_rate": 0,
+      "points_earned": 0,
+      "point_balance": 4
+    },
+    {
+      "category_id": "1",
+      "name": "Sam",
+      "total_chores": 3,
+      "completed_chores": 2,
+      "completion_rate": 66.66666666666666,
+      "points_earned": 5,
+      "point_balance": 12
+    }
+  ],
+  "top_chores": [
+    {
+      "title": "Dishes",
+      "count": 2,
+      "completed": 2
+    },
+    {
+      "title": "Trash",
+      "count": 2,
+      "completed": 0
+    }
+  ],
+  "rewards": {
+    "total": 1,
+    "redeemed": 1
+  },
+  "calendar": {
+    "total_events": 0,
+    "events_per_day": 0
+  }
+}
