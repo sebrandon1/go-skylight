@@ -125,8 +125,10 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 
 	// Authentication is lazy: getClient logs in the first time a command needs
 	// the API, so local commands (completion, template, config, help) never
-	// touch the network or rotate the refresh token.
-	return nil
+	// touch the network or rotate the refresh token. Profile names are the
+	// exception: resolving one needs the API, so resolveProfileFlags logs in
+	// only when a profile flag holds a name rather than an ID.
+	return resolveProfileFlags(cmd)
 }
 
 // tryRefreshTokenAuth attempts OAuth2 refresh-token auto-login. handled reports

@@ -172,7 +172,7 @@ func TestRewardCreateCmd_WithOptionalFields(t *testing.T) {
 	origTitle, origPoints, origEmoji, origNoRespawn, origCatIDs :=
 		rewardTitle, rewardPoints, rewardEmojiIcon, rewardNoRespawn, rewardCategoryIDs
 	rewardTitle, rewardPoints, rewardEmojiIcon, rewardNoRespawn, rewardCategoryIDs =
-		"Ice cream", 10, "🍦", true, []int{1, 2}
+		"Ice cream", 10, "🍦", true, []string{"1", "2"}
 	t.Cleanup(func() {
 		rewardTitle, rewardPoints, rewardEmojiIcon, rewardNoRespawn, rewardCategoryIDs =
 			origTitle, origPoints, origEmoji, origNoRespawn, origCatIDs
@@ -334,7 +334,7 @@ func TestRewardUpdateCmd(t *testing.T) {
 func TestRewardUpdateCmd_WithOptionalFields(t *testing.T) {
 	newCmdTestClient(t, rewardMockHandler())
 	origID, origNoRespawn, origCatIDs := rewardID, rewardNoRespawn, rewardCategoryIDs
-	rewardID, rewardNoRespawn, rewardCategoryIDs = "reward1", true, []int{1, 2}
+	rewardID, rewardNoRespawn, rewardCategoryIDs = "reward1", true, []string{"1", "2"}
 	t.Cleanup(func() {
 		rewardID, rewardNoRespawn, rewardCategoryIDs = origID, origNoRespawn, origCatIDs
 	})

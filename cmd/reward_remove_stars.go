@@ -2,13 +2,14 @@ package cmd
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/spf13/cobra"
 )
 
 var (
-	removeStarsAssigneeID int
-	removeStarsPoints     int
+	removeStarsAssignee string // profile ID or name; resolved to an ID before RunE
+	removeStarsPoints   int
 )
 
 var rewardRemoveStarsCmd = &cobra.Command{
@@ -19,8 +20,9 @@ var rewardRemoveStarsCmd = &cobra.Command{
 			return err
 		}
 
-		if removeStarsAssigneeID <= 0 {
-			return fmt.Errorf("--assignee-id must be a positive integer")
+		assigneeID, _ := strconv.Atoi(removeStarsAssignee)
+		if assigneeID <= 0 {
+			return fmt.Errorf("--assignee-id must be a positive integer profile ID, or a profile name")
 		}
 
 		if removeStarsPoints <= 0 {
@@ -28,11 +30,11 @@ var rewardRemoveStarsCmd = &cobra.Command{
 		}
 
 		if dryRun {
-			printDryRun("remove %d stars from assignee %d", removeStarsPoints, removeStarsAssigneeID)
+			printDryRun("remove %d stars from assignee %d", removeStarsPoints, assigneeID)
 			return nil
 		}
 
-		if ok, err := confirmAction(fmt.Sprintf("Remove %d stars from assignee %d?", removeStarsPoints, removeStarsAssigneeID)); !ok {
+		if ok, err := confirmAction(fmt.Sprintf("Remove %d stars from assignee %d?", removeStarsPoints, assigneeID)); !ok {
 			return err
 		}
 
@@ -42,7 +44,7 @@ var rewardRemoveStarsCmd = &cobra.Command{
 		}
 
 		ctx := cmd.Context()
-		if err := client.RemoveStars(ctx, frameID, removeStarsAssigneeID, removeStarsPoints); err != nil {
+		if err := client.RemoveStars(ctx, frameID, assigneeID, removeStarsPoints); err != nil {
 			return fmt.Errorf("removing stars: %w", err)
 		}
 
@@ -62,7 +64,7 @@ var rewardRemoveStarsCmd = &cobra.Command{
 }
 
 func init() {
-	rewardRemoveStarsCmd.Flags().IntVar(&removeStarsAssigneeID, "assignee-id", 0, "Profile/category ID to deduct from")
+	profileFlagVar(rewardRemoveStarsCmd.Flags(), &removeStarsAssignee, "assignee-id", "Profile to deduct from")
 	rewardRemoveStarsCmd.Flags().IntVar(&removeStarsPoints, subPoints, 0, "Number of stars to remove")
 	rewardRemoveStarsCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without making API calls")
 	rewardRemoveStarsCmd.Flags().BoolVar(&yes, "yes", false, "Skip confirmation prompt")

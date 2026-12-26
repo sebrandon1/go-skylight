@@ -66,7 +66,7 @@ var activeCatNames map[string]string
 // loadCatNames fetches category names for table rendering. Errors are silently
 // ignored so that a failed category lookup never blocks the primary output.
 func loadCatNames(ctx context.Context, client *lib.Client) {
-	cats, err := client.ListCategories(ctx, frameID)
+	cats, err := listCategoriesOnce(ctx, client)
 	if err != nil {
 		return
 	}

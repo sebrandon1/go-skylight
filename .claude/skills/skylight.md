@@ -24,15 +24,13 @@ Config is loaded automatically from `~/.skylight/config` (refresh token, frame I
 - `/skylight home` — weekly combined view of events, tasks, lists, meals, and routines
 - `/skylight watch` — live polling for new completions and events
 
-## Discovering Family Members
+## Family Members
 
-Always resolve family member names to category IDs dynamically — never hardcode them:
+Every flag that takes a profile (`--assignee-id`, `--assignee-ids`, `--category-id`, `--category-ids`, `--profile-id`) also takes the profile's name, matched exactly but ignoring case: `--assignee-id sam`. Don't look up IDs first and never hardcode them. An unknown or ambiguous name fails before anything is written, and the error lists the profiles with their IDs. To see them:
 
 ```bash
-skylight category list -o json
+skylight profile list -o json
 ```
-
-Returns an array with `id`, `label`, `color`, and `avatar_url` per member. Use the `id` field when commands require `--assignee-id`.
 
 ## Operations
 
@@ -58,13 +56,13 @@ Present grouped per family member:
 
 **List:**
 ```bash
-skylight chore list [--date YYYY-MM-DD] [--status pending|complete|skipped] [--assignee-id ID] [--include-late]
+skylight chore list [--date YYYY-MM-DD] [--status pending|complete|skipped] [--assignee-id NAME] [--include-late]
 ```
 
 **Create:**
 ```bash
-skylight chore create --title "Make Bed" --assignee-id ID --points 1 --date YYYY-MM-DD
-skylight chore create --title "Take Out Trash" --assignee-id ID --points 2 --recurring
+skylight chore create --title "Make Bed" --assignee-id NAME --points 1 --date YYYY-MM-DD
+skylight chore create --title "Take Out Trash" --assignee-id NAME --points 2 --recurring
 skylight chore create --title "Free Pick" --up-for-grabs --points 3
 ```
 
@@ -146,13 +144,13 @@ Prints new completions and upcoming events as they happen. Ctrl+C to stop.
 
 ```bash
 skylight bounty list
-skylight bounty create --title "Clean Room" --points 5 --assignee-id ID --reward-title "Extra Screen Time" --due-date YYYY-MM-DD
+skylight bounty create --title "Clean Room" --points 5 --assignee-id NAME --reward-title "Extra Screen Time" --due-date YYYY-MM-DD
 ```
 
 ### Rotation (Rotating Chore Assignments)
 
 ```bash
-skylight rotation create --chores "Dishes,Vacuum,Laundry" --assignee-ids "ID1,ID2,ID3" --start-date YYYY-MM-DD --weeks 4 --points 2
+skylight rotation create --chores "Dishes,Vacuum,Laundry" --assignee-ids "Sam,Alex,Jo" --start-date YYYY-MM-DD --weeks 4 --points 2
 ```
 
 ### Export / Import

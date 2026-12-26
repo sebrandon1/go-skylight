@@ -9,9 +9,9 @@ import (
 
 func TestRewardRemoveStarsCmd(t *testing.T) {
 	newCmdTestClient(t, rewardMockHandler())
-	origAssignee, origPoints, origYes := removeStarsAssigneeID, removeStarsPoints, yes
-	removeStarsAssigneeID, removeStarsPoints, yes = 1, 10, true
-	t.Cleanup(func() { removeStarsAssigneeID, removeStarsPoints, yes = origAssignee, origPoints, origYes })
+	origAssignee, origPoints, origYes := removeStarsAssignee, removeStarsPoints, yes
+	removeStarsAssignee, removeStarsPoints, yes = "1", 10, true
+	t.Cleanup(func() { removeStarsAssignee, removeStarsPoints, yes = origAssignee, origPoints, origYes })
 
 	out := captureStdout(func() {
 		if err := rewardRemoveStarsCmd.RunE(rewardRemoveStarsCmd, nil); err != nil {
@@ -24,9 +24,9 @@ func TestRewardRemoveStarsCmd(t *testing.T) {
 }
 
 func TestRewardRemoveStarsCmd_DryRun(t *testing.T) {
-	origAssignee, origPoints, origDryRun := removeStarsAssigneeID, removeStarsPoints, dryRun
-	removeStarsAssigneeID, removeStarsPoints, dryRun = 1, 10, true
-	t.Cleanup(func() { removeStarsAssigneeID, removeStarsPoints, dryRun = origAssignee, origPoints, origDryRun })
+	origAssignee, origPoints, origDryRun := removeStarsAssignee, removeStarsPoints, dryRun
+	removeStarsAssignee, removeStarsPoints, dryRun = "1", 10, true
+	t.Cleanup(func() { removeStarsAssignee, removeStarsPoints, dryRun = origAssignee, origPoints, origDryRun })
 
 	origFrameID := frameID
 	frameID = "test-frame"
@@ -47,11 +47,11 @@ func TestRewardRemoveStarsCmdExists(t *testing.T) {
 }
 
 func TestRewardRemoveStarsCmd_InvalidAssigneeID(t *testing.T) {
-	origFrameID, origAssignee, origPoints := frameID, removeStarsAssigneeID, removeStarsPoints
+	origFrameID, origAssignee, origPoints := frameID, removeStarsAssignee, removeStarsPoints
 	frameID = "test-frame"
-	removeStarsAssigneeID = -1
+	removeStarsAssignee = "-1"
 	removeStarsPoints = 10
-	t.Cleanup(func() { frameID, removeStarsAssigneeID, removeStarsPoints = origFrameID, origAssignee, origPoints })
+	t.Cleanup(func() { frameID, removeStarsAssignee, removeStarsPoints = origFrameID, origAssignee, origPoints })
 
 	err := rewardRemoveStarsCmd.RunE(rewardRemoveStarsCmd, nil)
 	if err == nil {
@@ -63,11 +63,11 @@ func TestRewardRemoveStarsCmd_InvalidAssigneeID(t *testing.T) {
 }
 
 func TestRewardRemoveStarsCmd_InvalidPoints(t *testing.T) {
-	origFrameID, origAssignee, origPoints := frameID, removeStarsAssigneeID, removeStarsPoints
+	origFrameID, origAssignee, origPoints := frameID, removeStarsAssignee, removeStarsPoints
 	frameID = "test-frame"
-	removeStarsAssigneeID = 1
+	removeStarsAssignee = "1"
 	removeStarsPoints = -5
-	t.Cleanup(func() { frameID, removeStarsAssigneeID, removeStarsPoints = origFrameID, origAssignee, origPoints })
+	t.Cleanup(func() { frameID, removeStarsAssignee, removeStarsPoints = origFrameID, origAssignee, origPoints })
 
 	err := rewardRemoveStarsCmd.RunE(rewardRemoveStarsCmd, nil)
 	if err == nil {
@@ -82,9 +82,9 @@ func TestRewardRemoveStarsCmd_APIError(t *testing.T) {
 	newCmdTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	})
-	origAssignee, origPoints, origYes := removeStarsAssigneeID, removeStarsPoints, yes
-	removeStarsAssigneeID, removeStarsPoints, yes = 1, 10, true
-	t.Cleanup(func() { removeStarsAssigneeID, removeStarsPoints, yes = origAssignee, origPoints, origYes })
+	origAssignee, origPoints, origYes := removeStarsAssignee, removeStarsPoints, yes
+	removeStarsAssignee, removeStarsPoints, yes = "1", 10, true
+	t.Cleanup(func() { removeStarsAssignee, removeStarsPoints, yes = origAssignee, origPoints, origYes })
 
 	err := rewardRemoveStarsCmd.RunE(rewardRemoveStarsCmd, nil)
 	if err == nil {
@@ -96,11 +96,11 @@ func TestRewardRemoveStarsCmd_APIError(t *testing.T) {
 }
 
 func TestRewardRemoveStarsCmd_MissingFrameID(t *testing.T) {
-	origFrameID, origAssignee, origPoints := frameID, removeStarsAssigneeID, removeStarsPoints
+	origFrameID, origAssignee, origPoints := frameID, removeStarsAssignee, removeStarsPoints
 	frameID = ""
-	removeStarsAssigneeID = 1
+	removeStarsAssignee = "1"
 	removeStarsPoints = 10
-	t.Cleanup(func() { frameID, removeStarsAssigneeID, removeStarsPoints = origFrameID, origAssignee, origPoints })
+	t.Cleanup(func() { frameID, removeStarsAssignee, removeStarsPoints = origFrameID, origAssignee, origPoints })
 
 	err := rewardRemoveStarsCmd.RunE(rewardRemoveStarsCmd, nil)
 	if err == nil {
@@ -126,9 +126,9 @@ func TestRewardRemoveStarsCmd_CategoriesAPIError(t *testing.T) {
 		}
 		fmt.Fprint(w, `[{"category_id":1,"current_point_balance":5}]`)
 	})
-	origAssignee, origPoints, origYes := removeStarsAssigneeID, removeStarsPoints, yes
-	removeStarsAssigneeID, removeStarsPoints, yes = 1, 10, true
-	t.Cleanup(func() { removeStarsAssigneeID, removeStarsPoints, yes = origAssignee, origPoints, origYes })
+	origAssignee, origPoints, origYes := removeStarsAssignee, removeStarsPoints, yes
+	removeStarsAssignee, removeStarsPoints, yes = "1", 10, true
+	t.Cleanup(func() { removeStarsAssignee, removeStarsPoints, yes = origAssignee, origPoints, origYes })
 
 	err := rewardRemoveStarsCmd.RunE(rewardRemoveStarsCmd, nil)
 	if err == nil {
@@ -154,9 +154,9 @@ func TestRewardRemoveStarsCmd_PointsAPIError(t *testing.T) {
 		}
 		fmt.Fprint(w, `{"data":[]}`)
 	})
-	origAssignee, origPoints, origYes := removeStarsAssigneeID, removeStarsPoints, yes
-	removeStarsAssigneeID, removeStarsPoints, yes = 1, 10, true
-	t.Cleanup(func() { removeStarsAssigneeID, removeStarsPoints, yes = origAssignee, origPoints, origYes })
+	origAssignee, origPoints, origYes := removeStarsAssignee, removeStarsPoints, yes
+	removeStarsAssignee, removeStarsPoints, yes = "1", 10, true
+	t.Cleanup(func() { removeStarsAssignee, removeStarsPoints, yes = origAssignee, origPoints, origYes })
 
 	err := rewardRemoveStarsCmd.RunE(rewardRemoveStarsCmd, nil)
 	if err == nil {

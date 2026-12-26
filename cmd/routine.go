@@ -256,9 +256,9 @@ func init() {
 	rootCmd.AddCommand(routineCmd)
 
 	routineCmd.AddCommand(routineListCmd)
-	routineListCmd.Flags().StringVar(&routineListAssigneeID, "assignee-id", "", "Filter routines by assignee ID")
+	profileFlagVar(routineListCmd.Flags(), &routineListAssigneeID, "assignee-id", "Filter routines by assignee ID")
 	routineCmd.AddCommand(routineHabitsCmd)
-	routineHabitsCmd.Flags().StringVar(&routineListAssigneeID, "assignee-id", "", "Filter habits by assignee ID")
+	profileFlagVar(routineHabitsCmd.Flags(), &routineListAssigneeID, "assignee-id", "Filter habits by assignee ID")
 	routineCmd.AddCommand(routineGetCmd)
 	routineCmd.AddCommand(routineCreateCmd)
 	routineCmd.AddCommand(routineUpdateCmd)
@@ -266,7 +266,7 @@ func init() {
 
 	routineCreateCmd.Flags().StringVar(&routineTitle, subTitle, "", "Routine title")
 	routineCreateCmd.Flags().StringVar(&routineTimeOfDay, "time-of-day", "", "Time of day: morning, afternoon, or evening")
-	routineCreateCmd.Flags().StringVar(&routineCategoryID, "category-id", "", "Assignee category ID")
+	profileFlagVar(routineCreateCmd.Flags(), &routineCategoryID, "category-id", "Assignee category ID")
 	dateFlagVar(routineCreateCmd.Flags(), &routineStartDate, "start-date", "Start date (YYYY-MM-DD)")
 	routineCreateCmd.Flags().StringVar(&routineEmojiIcon, "emoji-icon", "", "Emoji icon for the routine")
 	routineCreateCmd.Flags().IntVar(&routinePoints, subPoints, 0, "Stars awarded each time it's done")

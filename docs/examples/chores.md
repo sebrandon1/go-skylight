@@ -29,7 +29,7 @@ skylight category list
 skylight chore create \
   --title "Take out trash" \
   --points 5 \
-  --assignee-id 6750876
+  --assignee-id sam
 
 # Create unassigned (up-for-grabs)
 skylight chore create --title "Vacuum living room" --points 10
@@ -48,7 +48,7 @@ skylight chore complete --chore-id CHORE_ID
 ```bash
 skylight chore list --up-for-grabs  # find the chore ID
 
-skylight chore claim --chore-id CHORE_ID --assignee-id YOUR_CATEGORY_ID
+skylight chore claim --chore-id CHORE_ID --assignee-id YOUR_NAME
 ```
 
 ## Skip a recurring chore

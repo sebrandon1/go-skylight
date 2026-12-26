@@ -152,12 +152,12 @@ func init() {
 	categoryCreateCmd.Flags().StringVar(&categoryColor, "color", "", "Category color (hex, e.g. #FF0000)")
 	markFlagRequired(categoryCreateCmd, "name")
 
-	categoryDeleteCmd.Flags().StringVar(&categoryID, "category-id", "", "Category ID")
+	profileFlagVar(categoryDeleteCmd.Flags(), &categoryID, "category-id", "Category ID")
 	categoryDeleteCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without making API calls")
 	categoryDeleteCmd.Flags().BoolVar(&yes, "yes", false, "Skip confirmation prompt")
 	markFlagRequired(categoryDeleteCmd, "category-id")
 
-	categoryUpdateCmd.Flags().StringVar(&categoryID, "category-id", "", "Category ID to update")
+	profileFlagVar(categoryUpdateCmd.Flags(), &categoryID, "category-id", "Category ID to update")
 	categoryUpdateCmd.Flags().StringVar(&categoryName, "name", "", "Category name")
 	categoryUpdateCmd.Flags().StringVar(&categoryColor, "color", "", "Category color (hex, e.g. #FF0000)")
 	markFlagRequired(categoryUpdateCmd, "category-id")

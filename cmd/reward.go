@@ -13,7 +13,7 @@ var (
 	rewardPoints         int
 	rewardEmojiIcon      string
 	rewardNoRespawn      bool
-	rewardCategoryIDs    []int
+	rewardCategoryIDs    []string // profile IDs or names; resolved to IDs before RunE
 	rewardListAssigneeID string
 	rewardListPointsMin  int
 	rewardListPointsMax  int
@@ -116,7 +116,9 @@ var rewardCreateCmd = &cobra.Command{
 			data.RespawnOnRedemption = &noRespawn
 		}
 		if len(rewardCategoryIDs) > 0 {
-			data.CategoryIDs = rewardCategoryIDs
+			if data.CategoryIDs, err = atoiIDs(rewardCategoryIDs); err != nil {
+				return err
+			}
 		}
 		ctx := cmd.Context()
 		reward, err := client.CreateReward(ctx, frameID, data)
@@ -304,7 +306,9 @@ var rewardUpdateCmd = &cobra.Command{
 			data.RespawnOnRedemption = &respawn
 		}
 		if cmd.Flags().Changed("category-ids") {
-			data.CategoryIDs = rewardCategoryIDs
+			if data.CategoryIDs, err = atoiIDs(rewardCategoryIDs); err != nil {
+				return err
+			}
 		}
 
 		ctx := cmd.Context()
@@ -330,7 +334,7 @@ func init() {
 	rewardCmd.AddCommand(rewardPointsCmd)
 	rewardCmd.AddCommand(rewardRemoveStarsCmd)
 
-	rewardListCmd.Flags().StringVar(&rewardListAssigneeID, "assignee-id", "", "Filter by assignee/category ID")
+	profileFlagVar(rewardListCmd.Flags(), &rewardListAssigneeID, "assignee-id", "Filter by assignee/category ID")
 	rewardListCmd.Flags().IntVar(&rewardListPointsMin, "points-min", 0, "Filter rewards with points >= this value")
 	rewardListCmd.Flags().IntVar(&rewardListPointsMax, "points-max", 0, "Filter rewards with points <= this value")
 	rewardListCmd.Flags().StringVar(&rewardListStatus, "status", "", "Filter by status: redeemed or available")
@@ -340,7 +344,7 @@ func init() {
 	rewardCreateCmd.Flags().IntVar(&rewardPoints, subPoints, 0, "Points cost")
 	rewardCreateCmd.Flags().StringVar(&rewardEmojiIcon, "emoji-icon", "", "Emoji icon for the reward")
 	rewardCreateCmd.Flags().BoolVar(&rewardNoRespawn, "no-respawn", false, "Disable respawn on redemption")
-	rewardCreateCmd.Flags().IntSliceVar(&rewardCategoryIDs, "category-ids", nil, "Category IDs to assign reward to")
+	profileSliceFlagVar(rewardCreateCmd.Flags(), &rewardCategoryIDs, "category-ids", "Profiles to assign the reward to")
 	markFlagRequired(rewardCreateCmd, subTitle)
 	markFlagRequired(rewardCreateCmd, subPoints)
 
@@ -349,7 +353,7 @@ func init() {
 	rewardUpdateCmd.Flags().IntVar(&rewardPoints, subPoints, 0, "Points cost")
 	rewardUpdateCmd.Flags().StringVar(&rewardEmojiIcon, "emoji-icon", "", "Emoji icon for the reward")
 	rewardUpdateCmd.Flags().BoolVar(&rewardNoRespawn, "no-respawn", false, "Disable respawn on redemption")
-	rewardUpdateCmd.Flags().IntSliceVar(&rewardCategoryIDs, "category-ids", nil, "Category IDs to assign reward to")
+	profileSliceFlagVar(rewardUpdateCmd.Flags(), &rewardCategoryIDs, "category-ids", "Profiles to assign the reward to")
 	markFlagRequired(rewardUpdateCmd, "reward-id")
 
 	rewardGetCmd.Flags().StringVar(&rewardID, "reward-id", "", "Reward ID to retrieve")

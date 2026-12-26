@@ -355,7 +355,7 @@ func init() {
 	markFlagRequired(magicImportShowCmd, flagImportID)
 
 	magicImportCreateCmd.Flags().StringVar(&magicImportText, "text", "", "Text to parse")
-	magicImportCreateCmd.Flags().StringSliceVar(&magicImportCategoryIDs, flagCategoryID, nil, "Profile (category) IDs to assign imported events to (comma-separated)")
+	profileSliceFlagVar(magicImportCreateCmd.Flags(), &magicImportCategoryIDs, flagCategoryID, "Profile (category) IDs to assign imported events to (comma-separated)")
 	magicImportCreateCmd.Flags().StringVar(&magicImportURL, "url", "", "Menu or web page URL to import")
 	magicImportCreateCmd.Flags().StringVar(&magicImportEngine, "engine", lib.DefaultMagicImportEngine, "Import engine")
 	magicImportCreateCmd.Flags().StringVar(&magicImportListID, "list-id", "", "Existing list to add items to (list engines)")

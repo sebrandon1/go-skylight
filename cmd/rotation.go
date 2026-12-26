@@ -58,7 +58,7 @@ func init() {
 	rotationCmd.AddCommand(rotationCreateCmd)
 
 	rotationCreateCmd.Flags().StringSliceVar(&rotationChores, "chores", nil, "Chore titles (comma-separated)")
-	rotationCreateCmd.Flags().StringSliceVar(&rotationAssigneeIDs, "assignee-ids", nil, "Assignee IDs (comma-separated)")
+	profileSliceFlagVar(rotationCreateCmd.Flags(), &rotationAssigneeIDs, "assignee-ids", "Assignee IDs (comma-separated)")
 	dateFlagVar(rotationCreateCmd.Flags(), &rotationStartDate, "start-date", "Start date (YYYY-MM-DD)")
 	rotationCreateCmd.Flags().IntVar(&rotationWeeks, "weeks", 4, "Number of weeks")
 	rotationCreateCmd.Flags().IntVar(&rotationPoints, subPoints, 0, "Points per chore")

@@ -271,7 +271,7 @@ func init() {
 
 	bountyCreateCmd.Flags().StringVar(&bountyTitle, subTitle, "", "Chore title")
 	bountyCreateCmd.Flags().IntVar(&bountyPoints, subPoints, 0, "Point value for chore and reward")
-	bountyCreateCmd.Flags().StringVar(&bountyAssigneeID, "assignee-id", "", "Assignee ID")
+	profileFlagVar(bountyCreateCmd.Flags(), &bountyAssigneeID, "assignee-id", "Assignee ID")
 	dateFlagVar(bountyCreateCmd.Flags(), &bountyDueDate, "due-date", "Due date (YYYY-MM-DD)")
 	bountyCreateCmd.Flags().StringVar(&bountyRewardTitle, "reward-title", "", "Reward title")
 	bountyCreateCmd.Flags().StringVar(&bountyEmojiIcon, "emoji-icon", "", "Reward emoji icon")

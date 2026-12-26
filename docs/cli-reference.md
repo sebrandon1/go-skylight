@@ -44,6 +44,10 @@ Every date flag (`--after`, `--before`, `--date`, `--start-date`, `--end-date`, 
 
 Upper bounds keep their meaning: `calendar list --end-date` and `meal sittings --date-max` are exclusive, so `--end-date today` stops before today; use `--end-date tomorrow` to include it.
 
+### Profiles by name
+
+Every flag that takes a profile (category) ID, `--assignee-id`, `--assignee-ids`, `--category-id`, `--category-ids` and `--profile-id`, also takes the profile's name: `skylight chore create --title Dishes --assignee-id sam`. Names match exactly, ignoring case and surrounding spaces; there is no prefix matching. An all-digit value is always an ID, so a profile whose name is only digits must be given by ID. Names are resolved with one `profile list` call before the command runs, and an unknown or ambiguous name fails before anything is written, listing the profiles with their IDs. With `--dry-run`, each resolved name is shown on stderr. Meal category flags (`--meal-category-id`) take IDs only.
+
 ## Exit codes
 
 | Code | Meaning | Typical action |

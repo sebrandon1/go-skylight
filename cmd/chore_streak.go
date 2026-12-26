@@ -198,5 +198,5 @@ for a given member are ignored and do not break streaks.`,
 func init() {
 	choreCmd.AddCommand(choreStreakCmd)
 	choreStreakCmd.Flags().IntVar(&streakDays, "days", 30, "Number of days to analyze (default 30)")
-	choreStreakCmd.Flags().StringVar(&streakAssigneeID, "assignee-id", "", "Filter results to a single family member")
+	profileFlagVar(choreStreakCmd.Flags(), &streakAssigneeID, "assignee-id", "Filter results to a single family member")
 }

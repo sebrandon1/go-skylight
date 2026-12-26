@@ -13,25 +13,25 @@ skylight calendar create \
   --title "Soccer practice" \
   --start-at "2026-06-28T15:00:00" \
   --end-at "2026-06-28T16:30:00" \
-  --category-id 6750876
+  --category-id sam
 ```
 
 ## Assign an event to several profiles
 
-Repeat `--category-id`, or pass a comma-separated list. Profile IDs come from `skylight profile list`.
+Repeat `--category-id`, or pass a comma-separated list. Each value is a profile name (matched ignoring case) or a profile ID from `skylight profile list`.
 
 ```bash
 skylight calendar create \
   --title "Family dinner" \
   --start-at "2026-06-28T18:00:00" \
   --end-at "2026-06-28T19:30:00" \
-  --category-id 6750876,6750877
+  --category-id sam,alex
 ```
 
 On `update`, `--category-id` replaces the event's profiles, and `--category-id=` removes them all:
 
 ```bash
-skylight calendar update --event-id EVENT_ID --category-id 6750876 --category-id 6750878
+skylight calendar update --event-id EVENT_ID --category-id sam --category-id parents
 skylight calendar update --event-id EVENT_ID --category-id=
 ```
 
