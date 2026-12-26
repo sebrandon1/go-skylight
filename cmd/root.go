@@ -115,6 +115,10 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if err := resolveDateFlags(cmd); err != nil {
+		return err
+	}
+
 	// Skip auto-login for login command itself, help, command groups printing
 	// their help, and config subcommands
 	// (config commands must work even when credentials are missing or expired).
