@@ -28,6 +28,7 @@ type clientConfig struct {
 
 	tokenExchange  TokenExchangeFunc
 	onTokenRefresh func(refreshToken string) error
+	accessToken    string
 }
 
 type retryConfig struct {
@@ -98,6 +99,15 @@ func WithTokenExchange(fn TokenExchangeFunc) ClientOption {
 // one. An error from fn is logged and does not fail the request.
 func WithTokenRefreshHandler(fn func(refreshToken string) error) ClientOption {
 	return func(c *clientConfig) { c.onTokenRefresh = fn }
+}
+
+// WithAccessToken seeds a client built with NewClientWithRefreshToken with an
+// access token the caller saved from an earlier exchange, so the constructor
+// skips its initial exchange and leaves the refresh token unused. The first
+// 401 renews the tokens through the exchange as usual. The caller must only
+// pass a token it believes is still valid.
+func WithAccessToken(accessToken string) ClientOption {
+	return func(c *clientConfig) { c.accessToken = accessToken }
 }
 
 func WithRetry(maxAttempts int, baseDelay, maxDelay time.Duration) ClientOption {

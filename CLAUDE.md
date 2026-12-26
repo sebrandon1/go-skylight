@@ -153,6 +153,7 @@ SKYLIGHT_QUIET=false
 - CLI flags take precedence over config file values
 - `login --save` writes credentials to config file after successful login
 - Rotated refresh tokens are automatically persisted back to the config file
+- Authentication is lazy (`getClient`), and the access token is cached in `session.json` next to the config until shortly before it expires, bound to the config's refresh token by SHA-256; `--refresh-token`/env tokens bypass the cache
 - Comments (`#`) and blank lines are supported
 
 ## CLI Commands
