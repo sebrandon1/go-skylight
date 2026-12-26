@@ -26,7 +26,7 @@ Destructive commands (delete, redeem, block, remove-stars, ...) ask `[y/N]` on s
 - Piped answers work: `echo y | skylight chore delete --chore-id ID` deletes.
 - If stdin is closed or empty before any answer (cron, CI, `< /dev/null`), the command makes no API call and exits 1 with an error asking for `--yes`.
 
-A mistyped subcommand (`skylight calendar wek`) exits 1 with a "Did you mean" suggestion. A command group with no subcommand (`skylight calendar`) prints its help and exits 0.
+A mistyped subcommand (`skylight calendar wek`) exits 2 (usage error, see [Exit codes](#exit-codes)) with a "Did you mean" suggestion. A command group with no subcommand (`skylight calendar`) prints its help and exits 0.
 
 ### Dates
 
@@ -43,6 +43,36 @@ Every date flag (`--after`, `--before`, `--date`, `--start-date`, `--end-date`, 
 "Today" is the local date of the machine running `skylight`, not the frame's timezone, so on a server in UTC it can differ from the frame's date around midnight. Relative values are resolved before any API call, and an unknown form fails with the list above.
 
 Upper bounds keep their meaning: `calendar list --end-date` and `meal sittings --date-max` are exclusive, so `--end-date today` stops before today; use `--end-date tomorrow` to include it.
+
+## Exit codes
+
+| Code | Meaning | Typical action |
+|---|---|---|
+| 0 | success | |
+| 1 | other or unexpected error | |
+| 2 | usage error: bad or unknown flag, missing required flag, invalid value, unknown command | fix the command |
+| 3 | authentication failed, expired or missing (`invalid_grant`, 401) | `skylight login --save` |
+| 4 | not found (404) | |
+| 5 | rejected by the API: invalid input (422, other 4xx) | fix the input |
+| 6 | retryable: rate limited (429), network error, or 5xx after retries | retry later |
+| 7 | partial failure: some items of a bulk operation failed (`import`, `photo download`, `bounty delete --all`, `grocery add`, `grocery clear`, `list clear-completed`) | inspect the output |
+
+With `--output json` (the default) a failure also prints one JSON line on stderr, after the human message. stdout never carries errors, so `skylight ... | jq` only ever sees data:
+
+```console
+$ skylight chore delete --chore-id 999 --yes
+Error: deleting chore: failed to delete chore: chore not found: 999
+{"error":{"kind":"not_found","exit_code":4,"message":"deleting chore: failed to delete chore: chore not found: 999","http_status":404,"resource":"chore","id":"999"}}
+$ echo $?
+4
+```
+
+The object always has `kind`, `exit_code` and `message`, and when known `http_status`, `api_code` (the API's error `code`), `resource`/`id` (not found), `retry_after_seconds` (rate limited), `succeeded`/`failed` (partial) and `hint` (a command that fixes it). With `-o table` only the human message is printed.
+
+```bash
+skylight chore delete --chore-id "$id" --yes
+case $? in 0|4) ;; 3) notify "Skylight login expired" ;; 6) retry_later ;; *) fail ;; esac
+```
 
 ## Config
 

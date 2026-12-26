@@ -178,9 +178,9 @@ var errNoWalmartStore = fmt.Errorf("no Walmart store saved for this household: f
 func groceryAPIError(context string, err error) error {
 	switch lib.APIErrorCode(err) {
 	case lib.GroceryErrStorePreferenceMissing:
-		return errNoWalmartStore
+		return &explainedError{msg: errNoWalmartStore.Error(), err: err}
 	case lib.GroceryErrListEmpty:
-		return fmt.Errorf("grocery list %s has no items to order", groceryListID)
+		return &explainedError{msg: fmt.Sprintf("grocery list %s has no items to order", groceryListID), err: err}
 	}
 	return fmt.Errorf("%s: %w", context, err)
 }

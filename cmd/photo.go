@@ -244,7 +244,7 @@ var photoDownloadCmd = &cobra.Command{
 			printSuccessf("Saved %s\n", filename)
 		}
 		if failed > 0 {
-			return fmt.Errorf("%d of %d photo downloads failed", failed, len(toDownload))
+			return newPartialError(len(toDownload)-failed, len(toDownload), fmt.Errorf("%d of %d photo downloads failed", failed, len(toDownload)))
 		}
 		return nil
 	},

@@ -42,10 +42,13 @@ var (
 var version = "dev"
 
 var rootCmd = &cobra.Command{
-	Use:          "skylight",
-	Short:        "Skylight CLI interacts with the Skylight Calendar API",
-	Version:      version,
-	SilenceUsage: true,
+	Use:           "skylight",
+	Short:         "Skylight CLI interacts with the Skylight Calendar API",
+	Long:          "Skylight CLI interacts with the Skylight Calendar API.\n\n" + exitCodesHelp,
+	Version:       version,
+	SilenceUsage:  true,
+	SilenceErrors: true, // Execute prints errors, with a JSON line for scripts
+
 }
 
 // SetVersion sets the version string for the root command.
@@ -61,6 +64,7 @@ var getCmd = &cobra.Command{
 
 func init() {
 	rootCmd.PersistentPreRunE = rootPersistentPreRun
+	rootCmd.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return asUsageError(err) })
 
 	rootCmd.PersistentFlags().StringVar(&configPath, "config", "", "Config file path (default ~/.skylight/config)")
 	rootCmd.PersistentFlags().StringVar(&email, "email", "", "Skylight account email (deprecated: use --refresh-token)")
@@ -282,7 +286,7 @@ func tryLegacyEmailPasswordAuth() error {
 
 func requireFrameID() error {
 	if frameID == "" {
-		return fmt.Errorf("--frame-id is required. Set --frame-id or SKYLIGHT_FRAME_ID; run 'skylight frame devices' to find your frame ID")
+		return usageErrorf("--frame-id is required. Set --frame-id or SKYLIGHT_FRAME_ID; run 'skylight frame devices' to find your frame ID")
 	}
 	return nil
 }
@@ -317,7 +321,7 @@ func getClient() (*lib.Client, error) {
 	}
 	client, err := lib.NewClientWithToken(userID, token, cliClientOptions()...)
 	if err != nil {
-		return nil, fmt.Errorf("creating client: %w", err)
+		return nil, &authRequiredError{err: fmt.Errorf("creating client: %w", err)}
 	}
 	autoClient = client
 	return client, nil
@@ -328,7 +332,11 @@ func Execute() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	installGroupHandlers(rootCmd)
-	return rootCmd.ExecuteContext(ctx)
+	err := rootCmd.ExecuteContext(ctx)
+	if err != nil {
+		printError(rootCmd.ErrOrStderr(), err, outputFormat != outputTable)
+	}
+	return err
 }
 
 // annotationGroupHelp marks a group command whose RunE only prints help, so
