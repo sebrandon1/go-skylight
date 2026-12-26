@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `lib.WithAccessToken` seeds a `NewClientWithRefreshToken` client with a saved access token, skipping the initial exchange; the first 401 renews as usual (#628)
+
+### Changed
+- The CLI authenticates only when a command calls the API, so `completion`, `template`, `config`, `help` and `--version` work offline and never rotate the refresh token. `source <(skylight completion zsh)` no longer logs in on every new shell (#628)
+- The CLI reuses its access token across runs: it caches it in `~/.skylight/session.json` (0600, written under the config lock, bound to the config's refresh token by hash) until 60 s before it expires. Consecutive commands and overlapping scripts no longer rotate the refresh token, and revoke each other's access tokens, on every run. A run whose token another run already renewed picks up that token instead of rotating again. Tokens passed with `--refresh-token` or only through `SKYLIGHT_REFRESH_TOKEN` are not cached (#628)
+
 ## [v0.2.14] - 2026-12-18
 
 ### Added

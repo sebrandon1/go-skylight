@@ -114,20 +114,10 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	// Skip auto-login for login command itself, help, and config subcommands
-	// (config commands must work even when credentials are missing or expired).
-	if cmd.Name() == loginCmd.Name() || cmd.Name() == "help" ||
-		(cmd.Parent() != nil && cmd.Parent().Name() == subConfig) {
-		return nil
-	}
-
-	// Prefer OAuth2 refresh token flow (new API).
-	if handled, err := tryRefreshTokenAuth(); handled {
-		return err
-	}
-
-	// Legacy: email/password via deprecated /api/sessions endpoint.
-	return tryLegacyEmailPasswordAuth()
+	// Authentication is lazy: getClient logs in the first time a command needs
+	// the API, so local commands (completion, template, config, help) never
+	// touch the network or rotate the refresh token.
+	return nil
 }
 
 // tryRefreshTokenAuth attempts OAuth2 refresh-token auto-login. handled reports
@@ -152,7 +142,9 @@ func tryRefreshTokenAuth() (handled bool, err error) {
 }
 
 // rotateRefreshToken builds a client from a refresh token. The client renews
-// through the same locked exchange on any later 401.
+// through the same locked exchange on any later 401. When the session cache is
+// enabled and holds a live access token for this refresh token, the client
+// starts from it and no exchange happens at all.
 func rotateRefreshToken(token, fingerprint string, preferFile bool) (*lib.Client, error) {
 	generated := false
 	if fingerprint == "" {
@@ -164,21 +156,65 @@ func rotateRefreshToken(token, fingerprint string, preferFile bool) (*lib.Client
 		fingerprint, generated = newUUID(), true
 	}
 
-	exchange := func(current, fp string) (*lib.OAuthTokenResponse, error) {
-		tok, err := exchangeRefreshToken(current, fp, preferFile, generated)
+	session := &sessionState{enabled: sessionCacheEnabled(token, preferFile)}
+	opts := append(cliClientOptions(), lib.WithTokenExchange(func(current, fp string) (*lib.OAuthTokenResponse, error) {
+		tok, err := exchangeRefreshToken(current, fp, preferFile, generated, session)
 		if err == nil {
 			generated = false
 		}
 		return tok, err
+	}))
+	if session.enabled && !generated {
+		if cached := cachedAccessToken(token); cached != "" {
+			session.accessToken = cached
+			opts = append(opts, lib.WithAccessToken(cached))
+		}
 	}
-	return lib.NewClientWithRefreshToken(token, fingerprint, append(cliClientOptions(), lib.WithTokenExchange(exchange))...)
+	return lib.NewClientWithRefreshToken(token, fingerprint, opts...)
+}
+
+// sessionState is one client's view of the access token cache.
+type sessionState struct {
+	enabled     bool
+	accessToken string // the access token the client holds now
+}
+
+// renewedElsewhere returns the cached tokens when another run already renewed
+// the access token for refreshToken, or nil when this run must exchange.
+func (s *sessionState) renewedElsewhere(refreshToken string) *lib.OAuthTokenResponse {
+	if !s.enabled {
+		return nil
+	}
+	cached := cachedAccessToken(refreshToken)
+	if cached == "" || cached == s.accessToken {
+		return nil
+	}
+	s.accessToken = cached
+	return &lib.OAuthTokenResponse{AccessToken: cached, RefreshToken: refreshToken}
+}
+
+// record caches tok, whose refresh token is next, after an exchange.
+func (s *sessionState) record(tok *lib.OAuthTokenResponse, next string) {
+	s.accessToken = tok.AccessToken
+	if s.enabled {
+		saveSessionCache(tok, next)
+	}
+}
+
+// forget drops the cache after the server rejected its refresh token.
+func (s *sessionState) forget(err error) {
+	if s.enabled && lib.IsAuthError(err) {
+		removeSessionCache()
+	}
 }
 
 // exchangeRefreshToken exchanges a refresh token and saves its replacement
 // while holding the config lock. Refresh tokens are single-use, so a run that
 // waited on the lock, or a long-running command whose token another run has
-// since rotated, must use the token saved in the file.
-func exchangeRefreshToken(token, fingerprint string, preferFile, saveFingerprint bool) (*lib.OAuthTokenResponse, error) {
+// since rotated, must use the token saved in the file. If another run already
+// renewed the access token, its cached token is used instead of rotating again,
+// since each rotation revokes the access token every other run holds.
+func exchangeRefreshToken(token, fingerprint string, preferFile, saveFingerprint bool, session *sessionState) (*lib.OAuthTokenResponse, error) {
 	unlock, err := lockConfig()
 	if err != nil {
 		// The exchange still works without a lock, for example on a read-only
@@ -194,8 +230,15 @@ func exchangeRefreshToken(token, fingerprint string, preferFile, saveFingerprint
 		}
 	}
 
+	if !saveFingerprint {
+		if tok := session.renewedElsewhere(token); tok != nil {
+			return tok, nil
+		}
+	}
+
 	tok, err := lib.RefreshOAuthToken(token, fingerprint)
 	if err != nil {
+		session.forget(err)
 		return nil, err
 	}
 
@@ -209,6 +252,11 @@ func exchangeRefreshToken(token, fingerprint string, preferFile, saveFingerprint
 			fmt.Fprintf(os.Stderr, "warning: failed to persist credentials, the next run will need a new login: %v\n", err)
 		}
 	}
+	next := token
+	if tokenRotated {
+		next = tok.RefreshToken
+	}
+	session.record(tok, next)
 	return tok, nil
 }
 
@@ -244,7 +292,21 @@ func cliClientOptions() []lib.ClientOption {
 	}
 }
 
+// getClient returns the API client, logging in on the first call. Every
+// command that talks to the API goes through it, so commands that don't never
+// authenticate.
 func getClient() (*lib.Client, error) {
+	if autoClient != nil {
+		return autoClient, nil
+	}
+	// Prefer the OAuth2 refresh token flow (new API).
+	if handled, err := tryRefreshTokenAuth(); handled {
+		return autoClient, err
+	}
+	// Legacy: email/password via the deprecated /api/sessions endpoint.
+	if err := tryLegacyEmailPasswordAuth(); err != nil {
+		return nil, err
+	}
 	if autoClient != nil {
 		return autoClient, nil
 	}
@@ -252,6 +314,7 @@ func getClient() (*lib.Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating client: %w", err)
 	}
+	autoClient = client
 	return client, nil
 }
 

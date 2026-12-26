@@ -275,3 +275,43 @@ func TestRefreshOn401_HandlerErrorIsLogged(t *testing.T) {
 		t.Errorf("logs = %q, want the handler error", logs.String())
 	}
 }
+
+func TestWithAccessToken_SkipsInitialExchange(t *testing.T) {
+	f := newRefreshFixture(t)
+	f.mu.Lock()
+	f.valid = "saved-access"
+	f.mu.Unlock()
+	var handled []string
+	c := f.client(t, WithAccessToken("saved-access"), WithTokenRefreshHandler(func(rt string) error {
+		handled = append(handled, rt)
+		return nil
+	}))
+	if got := f.exchanges.Load(); got != 0 {
+		t.Fatalf("exchanges after construction = %d, want 0", got)
+	}
+	if c.APIToken != "saved-access" || c.RefreshToken != "refresh-0" {
+		t.Errorf("tokens = %q, %q, want the seeded access token and the unused refresh token", c.APIToken, c.RefreshToken)
+	}
+	if _, err := c.ListRewards(context.Background(), "f1"); err != nil {
+		t.Fatalf("ListRewards with the seeded token: %v", err)
+	}
+	if got := f.exchanges.Load(); got != 0 || len(handled) != 0 {
+		t.Errorf("a valid seeded token must not exchange: exchanges = %d, handler calls = %q", got, handled)
+	}
+}
+
+func TestWithAccessToken_RenewsOn401(t *testing.T) {
+	f := newRefreshFixture(t)
+	f.expire()
+	c := f.client(t, WithAccessToken("stale-access"))
+
+	if _, err := c.ListRewards(context.Background(), "f1"); err != nil {
+		t.Fatalf("ListRewards: %v", err)
+	}
+	if got := f.exchanges.Load(); got != 1 {
+		t.Errorf("exchanges = %d, want exactly one renewal", got)
+	}
+	if c.APIToken != "access-1" || c.RefreshToken != "refresh-1" {
+		t.Errorf("tokens after renewal = %q, %q", c.APIToken, c.RefreshToken)
+	}
+}

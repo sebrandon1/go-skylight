@@ -111,7 +111,8 @@ func NewClient(email, password string, opts ...ClientOption) (*Client, error) {
 // NewClientWithRefreshToken authenticates using an OAuth2 refresh token and
 // returns a ready-to-use client. The refresh token rotates on each use and the
 // client renews it again on a 401, so a caller that keeps tokens across restarts
-// should save each one with WithTokenRefreshHandler.
+// should save each one with WithTokenRefreshHandler. With WithAccessToken the
+// client starts from a saved access token instead of exchanging right away.
 func NewClientWithRefreshToken(refreshToken, fingerprint string, opts ...ClientOption) (*Client, error) {
 	if refreshToken == "" {
 		return nil, errors.New("refresh token is required")
@@ -129,9 +130,15 @@ func NewClientWithRefreshToken(refreshToken, fingerprint string, opts ...ClientO
 	if exchange == nil {
 		exchange = RefreshOAuthToken
 	}
-	tok, err := exchange(refreshToken, fingerprint)
-	if err != nil {
-		return nil, fmt.Errorf("failed to authenticate: %w", err)
+	// A seeded access token skips the exchange; the refresh token stays unused
+	// until the first 401, so there is no new one to report.
+	seeded := cfg.accessToken != ""
+	tok := &OAuthTokenResponse{AccessToken: cfg.accessToken, RefreshToken: refreshToken}
+	if !seeded {
+		var err error
+		if tok, err = exchange(refreshToken, fingerprint); err != nil {
+			return nil, fmt.Errorf("failed to authenticate: %w", err)
+		}
 	}
 
 	c := &Client{
@@ -148,7 +155,9 @@ func NewClientWithRefreshToken(refreshToken, fingerprint string, opts ...ClientO
 		tokenExchange:  exchange,
 		onTokenRefresh: cfg.onTokenRefresh,
 	}
-	c.notifyTokenRefresh(tok.RefreshToken)
+	if !seeded {
+		c.notifyTokenRefresh(tok.RefreshToken)
+	}
 	return c, nil
 }
 
