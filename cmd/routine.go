@@ -267,7 +267,7 @@ func init() {
 	routineCreateCmd.Flags().StringVar(&routineTitle, subTitle, "", "Routine title")
 	routineCreateCmd.Flags().StringVar(&routineTimeOfDay, "time-of-day", "", "Time of day: morning, afternoon, or evening")
 	routineCreateCmd.Flags().StringVar(&routineCategoryID, "category-id", "", "Assignee category ID")
-	routineCreateCmd.Flags().StringVar(&routineStartDate, "start-date", "", "Start date (YYYY-MM-DD)")
+	dateFlagVar(routineCreateCmd.Flags(), &routineStartDate, "start-date", "Start date (YYYY-MM-DD)")
 	routineCreateCmd.Flags().StringVar(&routineEmojiIcon, "emoji-icon", "", "Emoji icon for the routine")
 	routineCreateCmd.Flags().IntVar(&routinePoints, subPoints, 0, "Stars awarded each time it's done")
 	routineCreateCmd.Flags().BoolVar(&routineTrackHabit, "track-habit", false, "Track it as a habit")

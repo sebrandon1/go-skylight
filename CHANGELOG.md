@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Every date flag accepts relative dates as well as `YYYY-MM-DD`: `today`, `tomorrow`, `yesterday`, `+3d`, `-7d`, `+2w`, `-1m` (month ends clamp), `mon`...`sun` (the next occurrence, counting today), `last-mon`...`last-sun`, `week-start` and `month-start`. They resolve to the local date before any API call, and an invalid value lists the accepted forms (#627)
+
 ## [v0.2.14] - 2026-12-18
 
 ### Added

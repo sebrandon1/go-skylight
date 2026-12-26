@@ -327,6 +327,6 @@ func printAnalyticsText(s AnalyticsStats) {
 func init() {
 	rootCmd.AddCommand(analyticsCmd)
 	analyticsCmd.Flags().IntVar(&analyticsDays, "days", 30, "Number of days to include in the report")
-	analyticsCmd.Flags().StringVar(&analyticsStartDate, "start-date", "", "Start date for the report (YYYY-MM-DD); mutually exclusive with --days")
-	analyticsCmd.Flags().StringVar(&analyticsEndDate, "end-date", "", "End date for the report (YYYY-MM-DD); mutually exclusive with --days")
+	dateFlagVar(analyticsCmd.Flags(), &analyticsStartDate, "start-date", "Start date for the report (YYYY-MM-DD); mutually exclusive with --days")
+	dateFlagVar(analyticsCmd.Flags(), &analyticsEndDate, "end-date", "End date for the report (YYYY-MM-DD); mutually exclusive with --days")
 }

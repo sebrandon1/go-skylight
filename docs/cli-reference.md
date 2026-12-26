@@ -18,6 +18,22 @@ All commands accept these persistent flags:
 | `--version` | Print the version and exit |
 | `--email` / `--password` | **Deprecated** — use `--refresh-token` instead |
 
+### Dates
+
+Every date flag (`--after`, `--before`, `--date`, `--start-date`, `--end-date`, `--date-min`, `--date-max`, `--due-date`, `--defer-until`, `--week`, ...) takes `YYYY-MM-DD` or one of these relative forms:
+
+| Input | Meaning |
+|---|---|
+| `today`, `tomorrow`, `yesterday` | |
+| `+3d`, `-7d`, `+2w`, `-1m` | days, weeks or months from today (`-1m` from 03-31 is 02-28) |
+| `mon` ... `sun`, `monday` ... `sunday` | the next occurrence, counting today (`mon` on a Monday is today) |
+| `last-mon` ... `last-sun` | the most recent occurrence before today |
+| `week-start`, `month-start` | Monday of this week, the 1st of this month |
+
+"Today" is the local date of the machine running `skylight`, not the frame's timezone, so on a server in UTC it can differ from the frame's date around midnight. Relative values are resolved before any API call, and an unknown form fails with the list above.
+
+Upper bounds keep their meaning: `calendar list --end-date` and `meal sittings --date-max` are exclusive, so `--end-date today` stops before today; use `--end-date tomorrow` to include it.
+
 ## Config
 
 ```bash

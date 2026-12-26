@@ -258,8 +258,8 @@ func init() {
 	messageCmd.AddCommand(messageUpdateCmd)
 	messageCmd.AddCommand(messageDeleteCmd)
 
-	messageListCmd.Flags().StringVar(&messageStartDate, "start-date", "", "First delivery date to include, YYYY-MM-DD (default today)")
-	messageListCmd.Flags().StringVar(&messageEndDate, "end-date", "", fmt.Sprintf("Last delivery date to include, YYYY-MM-DD (default start + %d days)", defaultMessageListDays))
+	dateFlagVar(messageListCmd.Flags(), &messageStartDate, "start-date", "First delivery date to include, YYYY-MM-DD (default today)")
+	dateFlagVar(messageListCmd.Flags(), &messageEndDate, "end-date", fmt.Sprintf("Last delivery date to include, YYYY-MM-DD (default start + %d days)", defaultMessageListDays))
 
 	messageSendCmd.Flags().StringVar(&messageText, "text", "", fmt.Sprintf("Message text (max %d characters)", maxMessageLen))
 	messageSendCmd.Flags().StringSliceVar(&messageTo, "to", nil, "Recipient category IDs (comma-separated)")
