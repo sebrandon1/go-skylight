@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Exit code change:** a confirmation prompt that reaches EOF on stdin without an answer (cron, CI, `< /dev/null`) now fails with exit 1 and asks for `--yes`, instead of exiting 0 having done nothing. Scripts that ran destructive commands without `--yes` and without a terminal were silently doing nothing and now fail. An explicit `n` or a blank Enter prints `Aborted.` and still exits 0, and piped answers (`echo y | ...`) still work (#625)
+- **Exit code change:** an unknown subcommand under a command group (`skylight calendar wek`, `skylight frame schedule lsit`) now exits 1 with a "Did you mean" suggestion, instead of printing the group's help and exiting 0. A group with no subcommand still prints help and exits 0, without logging in (#625)
+
 ## [v0.2.14] - 2026-12-18
 
 ### Added

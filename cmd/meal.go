@@ -141,8 +141,8 @@ var mealDeleteCategoryCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete meal category %s?", mealCategoryID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete meal category %s?", mealCategoryID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -258,8 +258,8 @@ var mealDeleteRecipeCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete recipe %s?", recipeID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete recipe %s?", recipeID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -451,8 +451,8 @@ var mealDeleteSittingCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete meal sitting %s on %s?", sittingID, sittingDate)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete meal sitting %s on %s?", sittingID, sittingDate)); !ok {
+			return err
 		}
 
 		client, err := getClient()

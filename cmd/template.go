@@ -350,8 +350,8 @@ var templateDeleteCmd = &cobra.Command{
 
 		path := filepath.Join(dir, templateName+".json")
 
-		if !confirmAction(fmt.Sprintf("Delete template %q?", templateName)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete template %q?", templateName)); !ok {
+			return err
 		}
 
 		if err := os.Remove(path); err != nil {

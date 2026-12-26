@@ -93,8 +93,8 @@ var categoryDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete category %s?", categoryID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete category %s?", categoryID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

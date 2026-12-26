@@ -32,8 +32,8 @@ var rewardRemoveStarsCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Remove %d stars from assignee %d?", removeStarsPoints, removeStarsAssigneeID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Remove %d stars from assignee %d?", removeStarsPoints, removeStarsAssigneeID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

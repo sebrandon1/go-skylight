@@ -160,8 +160,8 @@ var calendarDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete calendar event %s?", calendarEventID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete calendar event %s?", calendarEventID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

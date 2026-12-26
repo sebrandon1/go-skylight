@@ -153,8 +153,8 @@ price and balance with "buddy accessories" first, or preview with --dry-run.`,
 			printDryRun("unlock buddy accessory %d for category %s (spends stars)", buddyAccessoryID, buddyCategoryID)
 			return nil
 		}
-		if !confirmAction(fmt.Sprintf("Unlock accessory %d for category %s? This spends the profile's stars.", buddyAccessoryID, buddyCategoryID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Unlock accessory %d for category %s? This spends the profile's stars.", buddyAccessoryID, buddyCategoryID)); !ok {
+			return err
 		}
 		client, err := getClient()
 		if err != nil {

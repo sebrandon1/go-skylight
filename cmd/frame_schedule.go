@@ -173,8 +173,8 @@ var frameScheduleDeleteCmd = &cobra.Command{
 			printDryRun("delete schedule block %s on %s", scheduleBlockID, scheduleDeviceLabel())
 			return nil
 		}
-		if !confirmAction(fmt.Sprintf("Delete schedule block %s?", scheduleBlockID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete schedule block %s?", scheduleBlockID)); !ok {
+			return err
 		}
 
 		client, deviceID, err := scheduleClient(cmd.Context())

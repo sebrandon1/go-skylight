@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -804,15 +805,19 @@ func TestConfirmAction(t *testing.T) {
 		yesFlag bool
 		input   string
 		want    bool
+		wantErr error
 	}{
-		{"yes_flag_bypasses_stdin", true, "", true},
-		{"y_accepted", false, "y\n", true},
-		{"Y_accepted_case_insensitive", false, "Y\n", true},
-		{"yes_accepted", false, "yes\n", true},
-		{"YES_accepted", false, "YES\n", true},
-		{"n_declined", false, "n\n", false},
-		{"no_declined", false, "no\n", false},
-		{"empty_input_eof_declined", false, "", false},
+		{"yes_flag_bypasses_stdin", true, "", true, nil},
+		{"y_accepted", false, "y\n", true, nil},
+		{"Y_accepted_case_insensitive", false, "Y\n", true, nil},
+		{"yes_accepted", false, "yes\n", true, nil},
+		{"YES_accepted", false, "YES\n", true, nil},
+		{"y_without_newline_accepted", false, "y", true, nil},
+		{"y_with_spaces_accepted", false, " y \n", true, nil},
+		{"n_declined", false, "n\n", false, nil},
+		{"no_declined", false, "no\n", false, nil},
+		{"blank_line_declined", false, "\n", false, nil},
+		{"eof_is_error", false, "", false, errNoConfirmation},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -824,9 +829,40 @@ func TestConfirmAction(t *testing.T) {
 				mockStdin(t, tc.input)
 			}
 
-			got := confirmAction("test prompt")
+			got, err := confirmAction("test prompt")
 			if got != tc.want {
 				t.Errorf("confirmAction: got %v, want %v", got, tc.want)
+			}
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("confirmAction error: got %v, want %v", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestDestructiveCommandConfirmation is the regression test for #625: a delete
+// without --yes and with stdin at EOF must fail, not exit 0 having done
+// nothing, while an explicit "n" is a deliberate decline that exits 0. Neither
+// reaches the API (the fake credentials would fail if it did).
+func TestDestructiveCommandConfirmation(t *testing.T) {
+	cases := []struct {
+		name    string
+		input   string
+		wantErr error
+	}{
+		{"eof_fails", "", errNoConfirmation},
+		{"explicit_no_exits_zero", "n\n", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			origYes, origDry := yes, dryRun
+			t.Cleanup(func() { yes, dryRun = origYes, origDry })
+			yes, dryRun = false, false
+			mockStdin(t, tc.input)
+
+			rootCmd.SetArgs([]string{"chore", "delete", "--chore-id", "1", "--frame-id", "1", "--token", "x", "--user-id", "y"})
+			if err := rootCmd.Execute(); !errors.Is(err, tc.wantErr) {
+				t.Fatalf("chore delete with stdin %q: got %v, want %v", tc.input, err, tc.wantErr)
 			}
 		})
 	}

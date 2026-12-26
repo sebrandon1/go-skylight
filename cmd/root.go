@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -114,9 +115,10 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	// Skip auto-login for login command itself, help, and config subcommands
+	// Skip auto-login for login command itself, help, command groups printing
+	// their help, and config subcommands
 	// (config commands must work even when credentials are missing or expired).
-	if cmd.Name() == loginCmd.Name() || cmd.Name() == "help" ||
+	if cmd.Name() == loginCmd.Name() || cmd.Name() == "help" || cmd.Annotations[annotationGroupHelp] != "" ||
 		(cmd.Parent() != nil && cmd.Parent().Name() == subConfig) {
 		return nil
 	}
@@ -259,5 +261,48 @@ func getClient() (*lib.Client, error) {
 func Execute() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	installGroupHandlers(rootCmd)
 	return rootCmd.ExecuteContext(ctx)
+}
+
+// annotationGroupHelp marks a group command whose RunE only prints help, so
+// rootPersistentPreRun can skip authentication for it.
+const annotationGroupHelp = "skylight/group-help"
+
+// installGroupHandlers gives every command group below root that has no Run of
+// its own (chore, calendar, frame schedule, ...) a RunE, so cobra validates its
+// arguments. Without one, cobra prints the group's help for a mistyped
+// subcommand and exits 0. With no arguments the group still prints help and
+// exits 0; with an unknown subcommand it fails with a "Did you mean" hint.
+func installGroupHandlers(cmd *cobra.Command) {
+	for _, c := range cmd.Commands() {
+		if c.HasSubCommands() && c.Run == nil && c.RunE == nil {
+			c.Args = unknownSubcommandArgs
+			c.RunE = func(c *cobra.Command, _ []string) error { return c.Help() }
+			if c.Annotations == nil {
+				c.Annotations = map[string]string{}
+			}
+			c.Annotations[annotationGroupHelp] = "true"
+		}
+		installGroupHandlers(c)
+	}
+}
+
+// unknownSubcommandArgs rejects any positional argument to a command group,
+// using cobra's wording for an unknown top-level command.
+func unknownSubcommandArgs(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	msg := fmt.Sprintf("unknown command %q for %q", args[0], cmd.CommandPath())
+	if cmd.SuggestionsMinimumDistance <= 0 {
+		cmd.SuggestionsMinimumDistance = 2 // cobra's default, applied only on its own unknown-command path
+	}
+	if suggestions := cmd.SuggestionsFor(args[0]); len(suggestions) > 0 {
+		msg += "\n\nDid you mean this?\n"
+		for _, s := range suggestions {
+			msg += "\t" + s + "\n"
+		}
+	}
+	return errors.New(msg)
 }

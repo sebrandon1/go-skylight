@@ -122,8 +122,8 @@ var listDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete list %s?", listID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete list %s?", listID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -179,8 +179,8 @@ var listDeleteItemCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete item %s from list %s?", listItemID, listID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete item %s from list %s?", listItemID, listID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -336,8 +336,8 @@ var listDeleteSectionCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete section %s from list %s?", listSectionID, listID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete section %s from list %s?", listSectionID, listID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -385,8 +385,8 @@ var listClearCompletedCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete all completed items from list %s?", listID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete all completed items from list %s?", listID)); !ok {
+			return err
 		}
 
 		deleted, err := client.ClearCompletedListItems(cmd.Context(), frameID, listID)

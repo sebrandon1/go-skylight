@@ -149,8 +149,8 @@ are not visible in the default list (yesterday → +1 month):
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete bounty (chore %s + reward %s)?", bountyChoreID, bountyRewardID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete bounty (chore %s + reward %s)?", bountyChoreID, bountyRewardID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -197,8 +197,8 @@ func runBountyDeleteAll(cmd *cobra.Command) error {
 		return nil
 	}
 
-	if !confirmAction(fmt.Sprintf("Delete all %d bounties?", len(bounties))) {
-		return nil
+	if ok, err := confirmAction(fmt.Sprintf("Delete all %d bounties?", len(bounties))); !ok {
+		return err
 	}
 
 	deleted := 0

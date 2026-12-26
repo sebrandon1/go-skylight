@@ -125,8 +125,8 @@ var labelDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete label %s?", labelID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete label %s?", labelID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

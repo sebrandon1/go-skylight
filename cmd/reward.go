@@ -166,8 +166,8 @@ var rewardDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete reward %s?", rewardID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete reward %s?", rewardID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -197,8 +197,8 @@ var rewardRedeemCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Redeem reward %s?", rewardID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Redeem reward %s?", rewardID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -228,8 +228,8 @@ var rewardUnredeemCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Unredeem reward %s?", rewardID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Unredeem reward %s?", rewardID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

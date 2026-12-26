@@ -18,6 +18,16 @@ All commands accept these persistent flags:
 | `--version` | Print the version and exit |
 | `--email` / `--password` | **Deprecated** — use `--refresh-token` instead |
 
+### Confirmations and exit codes
+
+Destructive commands (delete, redeem, block, remove-stars, ...) ask `[y/N]` on stderr before acting. `--yes` skips the prompt and `--dry-run` prints what would happen without calling the API.
+
+- Answering `y`/`yes` proceeds. Answering `n`, or pressing Enter, prints `Aborted.` and exits 0.
+- Piped answers work: `echo y | skylight chore delete --chore-id ID` deletes.
+- If stdin is closed or empty before any answer (cron, CI, `< /dev/null`), the command makes no API call and exits 1 with an error asking for `--yes`.
+
+A mistyped subcommand (`skylight calendar wek`) exits 1 with a "Did you mean" suggestion. A command group with no subcommand (`skylight calendar`) prints its help and exits 0.
+
 ## Config
 
 ```bash

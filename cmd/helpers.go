@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -30,16 +31,31 @@ var (
 	yes    bool
 )
 
-// confirmAction prompts on stderr to keep stdout pipeable.
-func confirmAction(prompt string) bool {
+// errNoConfirmation is returned when a confirmation prompt reaches EOF on stdin
+// before any answer, as in cron, CI or `< /dev/null`.
+var errNoConfirmation = errors.New("confirmation required but no answer was given on stdin; re-run with --yes to proceed without a prompt")
+
+// confirmAction prompts on stderr to keep stdout pipeable. It returns true to
+// proceed. A declined answer ("n", or a blank line) prints "Aborted." and
+// returns (false, nil), so the caller exits 0. Stdin at EOF without an answer
+// returns errNoConfirmation, so an unattended run fails instead of silently
+// doing nothing. Callers use: if ok, err := confirmAction(p); !ok { return err }
+func confirmAction(prompt string) (bool, error) {
 	if yes {
-		return true
+		return true, nil
 	}
 	fmt.Fprintf(os.Stderr, "%s [y/N]: ", prompt)
 	sc := bufio.NewScanner(os.Stdin)
-	sc.Scan()
-	r := strings.ToLower(sc.Text())
-	return r == "y" || r == boolYes
+	if !sc.Scan() {
+		fmt.Fprintln(os.Stderr)
+		return false, errNoConfirmation
+	}
+	r := strings.ToLower(strings.TrimSpace(sc.Text()))
+	if r == "y" || r == boolYes {
+		return true, nil
+	}
+	fmt.Fprintln(os.Stderr, "Aborted.")
+	return false, nil
 }
 
 // activeCatNames holds the category ID → name map used by table renderers to

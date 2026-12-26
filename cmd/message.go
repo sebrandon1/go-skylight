@@ -175,8 +175,8 @@ var messageDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete message %s?", messageID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete message %s?", messageID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
