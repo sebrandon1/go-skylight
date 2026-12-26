@@ -29,6 +29,9 @@ func TestNewUUID_Unique(t *testing.T) {
 	}
 }
 
+// loginFramesJSON is what the mock login server's GET /api/frames returns.
+var loginFramesJSON = `{"data":[{"id":"4123456","attributes":{"name":"Kitchen Calendar"}}]}`
+
 // newHeadlessLoginServer stands up a mock for the full LoginHeadless flow:
 // CSRF fetch, session POST, OAuth authorize redirect, and token exchange.
 func newHeadlessLoginServer(t *testing.T) *httptest.Server {
@@ -47,6 +50,14 @@ func newHeadlessLoginServer(t *testing.T) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprint(w, `{"access_token":"access1","refresh_token":"refresh1","expires_in":3600}`)
 	})
+	mux.HandleFunc("/api/frames", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer access1" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, loginFramesJSON)
+	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
@@ -56,12 +67,13 @@ func withHeadlessLoginServer(t *testing.T) {
 	t.Helper()
 	srv := newHeadlessLoginServer(t)
 
-	origAuth, origAuthorize, origOAuth := lib.AuthSessionURL, lib.OAuthAuthorizeURL, lib.OAuthURL
+	origAuth, origAuthorize, origOAuth, origAPI := lib.AuthSessionURL, lib.OAuthAuthorizeURL, lib.OAuthURL, lib.SkylightURL
 	lib.AuthSessionURL = srv.URL + "/auth/session"
 	lib.OAuthAuthorizeURL = srv.URL + "/oauth/authorize"
 	lib.OAuthURL = srv.URL + "/oauth/token"
+	lib.SkylightURL = srv.URL + "/api"
 	t.Cleanup(func() {
-		lib.AuthSessionURL, lib.OAuthAuthorizeURL, lib.OAuthURL = origAuth, origAuthorize, origOAuth
+		lib.AuthSessionURL, lib.OAuthAuthorizeURL, lib.OAuthURL, lib.SkylightURL = origAuth, origAuthorize, origOAuth, origAPI
 	})
 }
 

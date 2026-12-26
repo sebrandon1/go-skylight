@@ -107,8 +107,13 @@ Each key can also be set as an environment variable of the same name.
 ## Login
 
 ```bash
-skylight login [--save]
+skylight login                                   # in a terminal: prompts, picks the frame, saves
+skylight login --email EMAIL --password-stdin [--save] [--frame-id ID]
 ```
+
+In a terminal, `login` asks for a missing email and password (the password isn't echoed) and saves by default (`--save=false` to only print the tokens). `--password-stdin` reads the password from stdin, dropping one trailing newline, and can't be combined with `--password`. Without a terminal and without a password source, `login` fails at once instead of waiting for input.
+
+After logging in, `login` lists the account's frames. With one frame, its ID is saved too. With several, a terminal prompt asks which one; without a terminal, the frames are printed and none is saved. `--frame-id`, or a frame already in the config, always wins.
 
 With `--save`, tokens go to the config file and are not printed. If the save fails, the tokens are printed so the session isn't lost, and the command exits non-zero. Without `--save`, the tokens are printed.
 

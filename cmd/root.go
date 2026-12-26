@@ -286,7 +286,7 @@ func tryLegacyEmailPasswordAuth() error {
 
 func requireFrameID() error {
 	if frameID == "" {
-		return usageErrorf("--frame-id is required. Set --frame-id or SKYLIGHT_FRAME_ID; run 'skylight frame devices' to find your frame ID")
+		return usageErrorf("no frame selected (--frame-id is required). Run 'skylight frame list' to see your frames, then 'skylight config set %s <id>' or pass --frame-id", cfgFrameID)
 	}
 	return nil
 }
@@ -300,6 +300,10 @@ func cliClientOptions() []lib.ClientOption {
 		lib.WithRateLimit(cliRequestsPerSecond, cliRequestBurst),
 	}
 }
+
+// errNotLoggedIn is returned when a command needs the API and no credentials
+// of any kind are configured.
+var errNotLoggedIn = errors.New("not logged in. Run 'skylight login' (or set SKYLIGHT_REFRESH_TOKEN)")
 
 // getClient returns the API client, logging in on the first call. Every
 // command that talks to the API goes through it, so commands that don't never
@@ -318,6 +322,9 @@ func getClient() (*lib.Client, error) {
 	}
 	if autoClient != nil {
 		return autoClient, nil
+	}
+	if userID == "" && token == "" {
+		return nil, &authRequiredError{err: errNotLoggedIn}
 	}
 	client, err := lib.NewClientWithToken(userID, token, cliClientOptions()...)
 	if err != nil {
