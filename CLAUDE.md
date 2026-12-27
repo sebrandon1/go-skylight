@@ -35,6 +35,7 @@ cmd/                           # Cobra command definitions
   root.go                      # Root command, persistent flags (--email, --password, --token, --user-id, --frame-id, --config, --refresh-token, --device-fingerprint, --output, --quiet), version
   constants.go                 # Shared config-key names and subcommand strings
   completion.go                # Shell completion command (bash/zsh/fish/powershell)
+  completion_ids.go            # Live ID completion for --chore-id, --reward-id, --list-id, --item-id, --event-id, --recipe-id, --routine-id and profile flags (cached session only, 1.5 s deadline, silent on failure)
   session.go                   # login command (with --save flag for config file)
   config.go                    # Config file loading/saving (~/.skylight/config)
   configcmd.go                 # config show|get|set|unset|edit subcommands

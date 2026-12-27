@@ -129,6 +129,16 @@ skylight completion powershell | Out-String | Invoke-Expression
 
 Add the appropriate line to your shell profile (`~/.bashrc`, `~/.zshrc`, `~/.config/fish/config.fish`, or PowerShell's `$PROFILE`) for persistent completion. Tab-completes commands, subcommands, and enum flags like `--output` and `--status`.
 
+ID flags complete to live values from your frame, with the title, and the assignee where it applies, shown next to each ID in zsh, fish and PowerShell (bash shows the ID only):
+
+```console
+$ skylight chore complete --chore-id <TAB>
+70190025-2026-12-24  -- Unload dishwasher (Sam, today)
+18759070-2026-12-24  -- Feed the cat (Alex, late)
+```
+
+The flags are `--chore-id` (occurrences from two days ago to a week ahead, pending only for `complete`, `skip` and `claim`), `--reward-id`, `--list-id`, `--item-id` (after `--list-id`), `--event-id`, `--recipe-id`, `--routine-id`, and the profile flags `--assignee-id(s)`, `--category-id(s)` and `--profile-id`. Completion needs a frame (`--frame-id` or `SKYLIGHT_FRAME_ID`) and never logs in. With a refresh token, it uses the access token your last command saved in `~/.skylight/session.json`, so a TAB never rotates the token, and it completes nothing until a command has run. With `SKYLIGHT_TOKEN`/`SKYLIGHT_USER_ID` it uses those. Each TAB waits at most 1.5 s. On any failure it completes nothing and prints no error. Set `BASH_COMP_DEBUG_FILE=/tmp/skylight-comp.log` to see why.
+
 ## Architecture
 
 ```

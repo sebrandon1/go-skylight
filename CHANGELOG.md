@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Shell completion of IDs (#633). `--chore-id`, `--reward-id`, `--list-id`, `--item-id` (scoped by `--list-id`), `--event-id`, `--recipe-id`, `--routine-id` and the profile flags complete to live values, with title and assignee descriptions. Completion uses the cached session from #628 and never logs in or rotates the refresh token. A TAB has a 1.5 s deadline and fails silently.
+
+### Added
 - `lib.WithAccessToken` seeds a `NewClientWithRefreshToken` client with a saved access token, skipping the initial exchange; the first 401 renews as usual (#628)
 
 ### Changed

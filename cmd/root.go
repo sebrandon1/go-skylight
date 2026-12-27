@@ -322,5 +322,7 @@ func getClient() (*lib.Client, error) {
 func Execute() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// Every subcommand has registered its flags by now.
+	registerIDFlagCompletions(rootCmd)
 	return rootCmd.ExecuteContext(ctx)
 }
