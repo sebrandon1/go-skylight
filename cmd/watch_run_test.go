@@ -38,13 +38,19 @@ func TestWatchCmd_StopsOnContextCancel(t *testing.T) {
 	watchInterval, watchResources, watchPersist = 1, "chores", false
 	t.Cleanup(func() { watchInterval, watchResources, watchPersist = origInterval, origResources, origPersist })
 
-	out := captureStdout(func() {
-		if err := watchCmd.RunE(watchCmd, nil); err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
+	var stdout string
+	stderr := captureStderr(func() {
+		stdout = captureStdout(func() {
+			if err := watchCmd.RunE(watchCmd, nil); err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+		})
 	})
-	if !strings.Contains(out, "Watching") || !strings.Contains(out, "Stopped.") {
-		t.Errorf("expected watch start/stop messages, got: %s", out)
+	if !strings.Contains(stderr, "Watching") || !strings.Contains(stderr, "Stopped.") {
+		t.Errorf("expected watch start/stop messages on stderr, got: %s", stderr)
+	}
+	if stdout != "" {
+		t.Errorf("stdout should carry only events, got: %q", stdout)
 	}
 }
 
@@ -67,10 +73,12 @@ func TestWatchCmd_PersistRewards(t *testing.T) {
 	watchInterval, watchResources, watchPersist = 1, "rewards", true
 	t.Cleanup(func() { watchInterval, watchResources, watchPersist = origInterval, origResources, origPersist })
 
-	out := captureStdout(func() {
-		if err := watchCmd.RunE(watchCmd, nil); err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
+	out := captureStderr(func() {
+		captureStdout(func() {
+			if err := watchCmd.RunE(watchCmd, nil); err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+		})
 	})
 	if !strings.Contains(out, "rewards persisted") {
 		t.Errorf("expected persist label in output, got: %s", out)

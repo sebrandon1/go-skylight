@@ -513,8 +513,10 @@ In JSON output the Walmart order carries `url`, the matched `store` (`store_id`,
 skylight status                     # quick overview of the connected frame
 skylight home [--no-tasks] [--no-lists] [--no-meals] [--no-routines]   # weekly combined view of events, tasks, lists, meals, routines
 skylight analytics [--days N] [--start-date DATE] [--end-date DATE]    # date range is mutually exclusive with --days
-skylight watch [--interval SECONDS] [--resources rewards,chores,calendar,lists,routines,meals,photos] [--persist]
+skylight watch [--interval SECONDS] [--resources rewards,chores,calendar,lists,routines,meals,photos,points] [--persist] [--format ndjson|pretty|text] [--exec CMD] [--exec-timeout 30s]
 ```
+
+`watch` writes only events to stdout. The banner, warnings and `Stopped.` go to stderr. When stdout isn't a terminal, the default `--format` is `ndjson`, one compact JSON object per line. In a terminal the default is `pretty` (indented JSON), and with `-o table` it is `text`. Each event starts with `type` and `ts` (RFC 3339). `points` emits `points_changed` with `category_id`, `name`, `from`, `to` and `delta` when a balance changes. The first poll only records state and emits nothing. `--exec CMD` runs `CMD` once per event, in order, with the event JSON on stdin and `SKYLIGHT_EVENT_TYPE`/`SKYLIGHT_EVENT_ID`/`SKYLIGHT_EVENT_TS` set. A hook that fails or exceeds `--exec-timeout` logs a warning and the watch continues. See `skylight watch --help` for every event's fields.
 
 ## Templates
 

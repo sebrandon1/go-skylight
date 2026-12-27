@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -21,14 +22,18 @@ const (
 	watchResourceRoutines = "routines"
 	watchResourceMeals    = "meals"
 	watchResourcePhotos   = "photos"
+	watchResourcePoints   = "points"
 )
 
 var (
 	watchInterval  int
 	watchResources string
 	watchPersist   bool
+	watchFormat    string
+	watchExec      string
+	watchExecWait  time.Duration
 
-	allWatchResources = []string{watchResourceRewards, watchResourceChores, watchResourceCalendar, watchResourceLists, watchResourceRoutines, watchResourceMeals, watchResourcePhotos}
+	allWatchResources = []string{watchResourceRewards, watchResourceChores, watchResourceCalendar, watchResourceLists, watchResourceRoutines, watchResourceMeals, watchResourcePhotos, watchResourcePoints}
 )
 
 var watchCmd = &cobra.Command{
@@ -36,14 +41,32 @@ var watchCmd = &cobra.Command{
 	Short: "Poll for changes and print events as they happen",
 	Long: `Poll Skylight resources at a regular interval and print new events.
 
-Tracks previously-seen IDs in memory and emits only newly-observed changes:
-  - rewards:  newly redeemed rewards
-  - chores:   chores newly marked complete
-  - calendar: events starting within the next hour
-  - lists:    newly created lists
-  - routines: newly created routines
-  - meals:    newly scheduled meal sittings (today through end of week)
-  - photos:   newly uploaded photos and videos
+Tracks previously-seen IDs in memory and emits only newly-observed changes.
+Each event has "type" and "ts" (RFC 3339), then these fields:
+
+  rewards   reward_redeemed  id, title, points, category_id, name
+  chores    chore_completed  id, title, points, assignee_id, assignee_name
+  calendar  event_soon       id, title, start_at, minutes_until (starts within the hour)
+  lists     list_created     id, title
+  routines  routine_created  id, title
+  meals     meal_scheduled   id, summary, date (today through end of week)
+  photos    photo_added      id, asset_type
+  points    points_changed   category_id, name, from, to, delta
+
+The first poll only records what exists, so nothing is reported for it.
+
+Output (--format): ndjson writes one JSON object per line, the default when
+stdout is not a terminal. pretty indents each event, the default in a
+terminal. text prints a line per event, the default with -o table. Status
+messages always go to stderr, so stdout carries only events.
+
+--exec CMD runs CMD with /bin/sh -c (cmd /C on Windows) once per event, in
+order, with the event JSON on stdin and SKYLIGHT_EVENT_TYPE, SKYLIGHT_EVENT_ID
+and SKYLIGHT_EVENT_TS set. Event data is never put on the command line. The
+hook's own output goes to stderr. A hook that fails or runs past
+--exec-timeout logs a warning, and the watch continues.
+
+  skylight watch --resources points --exec 'jq -r "select(.to >= 20 and .from < 20) | .name" | notify'
 
 Use --persist to persist reward deduplication state to disk
 (~/.skylight/poller-state.json) so restarts do not re-emit already-seen
@@ -68,6 +91,12 @@ Press Ctrl+C to stop.`,
 		if err != nil {
 			return err
 		}
+		emitter, err := newWatchEmitter(cmd)
+		if err != nil {
+			return err
+		}
+		activeWatchEmitter = emitter
+		defer func() { activeWatchEmitter = nil }()
 
 		ctx := cmd.Context()
 
@@ -87,8 +116,10 @@ Press Ctrl+C to stop.`,
 			seenRoutineIDs:     make(map[string]struct{}),
 			seenMealSittingIDs: make(map[string]struct{}),
 			seenPhotoIDs:       make(map[string]struct{}),
+			balances:           make(map[string]int),
 			timezone:           frame.TimeZone,
 		}
+		state.loadNames(ctx, client)
 
 		pollResources := resources
 
@@ -120,13 +151,17 @@ Press Ctrl+C to stop.`,
 			persistLabel = ", rewards persisted"
 		}
 
-		fmt.Printf("Watching %s (interval: %ds%s). Press Ctrl+C to stop.\n\n",
-			strings.Join(resources, ", "), watchInterval, persistLabel)
+		hookLabel := ""
+		if watchExec != "" {
+			hookLabel = fmt.Sprintf(". Running %s per event", watchExec)
+		}
+		fmt.Fprintf(os.Stderr, "Watching %s (interval: %ds%s)%s. Press Ctrl+C to stop.\n",
+			strings.Join(resources, ", "), watchInterval, persistLabel, hookLabel)
 
 		for {
 			select {
 			case <-ctx.Done():
-				fmt.Println("\nStopped.")
+				fmt.Fprintln(os.Stderr, "Stopped.")
 				return nil
 			case <-ticker.C:
 				poll(ctx, client, state, pollResources)
@@ -148,24 +183,55 @@ type watchState struct {
 	seenRoutineIDs     map[string]struct{}
 	seenMealSittingIDs map[string]struct{}
 	seenPhotoIDs       map[string]struct{}
+	balances           map[string]int // points: last balance per category ID
 	seeding            bool
 	timezone           string
+
+	namesMu sync.Mutex
+	names   map[string]string // category ID -> profile name
+}
+
+// loadNames fetches profile names for event fields, best effort.
+func (s *watchState) loadNames(ctx context.Context, client *lib.Client) {
+	cats, err := client.ListCategories(ctx, frameID)
+	if err != nil {
+		return
+	}
+	s.namesMu.Lock()
+	s.names = buildCatNames(cats)
+	s.namesMu.Unlock()
+}
+
+func (s *watchState) name(categoryID string) string {
+	s.namesMu.Lock()
+	defer s.namesMu.Unlock()
+	return s.names[categoryID]
+}
+
+// newWatchEmitter applies --format and --exec.
+func newWatchEmitter(cmd *cobra.Command) (*watchEmitter, error) {
+	format := watchFormat
+	if !cmd.Flags().Changed("format") {
+		format = defaultWatchFormat(stdoutIsTerminal())
+	}
+	if err := validateEnum(format, []string{watchFormatNDJSON, watchFormatPretty, watchFormatText}); err != nil {
+		return nil, fmt.Errorf("--format: %w", err)
+	}
+	if watchExecWait <= 0 {
+		return nil, fmt.Errorf("--exec-timeout must be positive")
+	}
+	return &watchEmitter{out: os.Stdout, format: format, hook: watchExec, hookTimeout: watchExecWait, ctx: cmd.Context()}, nil
 }
 
 func printRedemptionEvent(e lib.RedemptionEvent) {
-	ts := e.ObservedAt.Format("15:04:05")
-	if outputFormat == outputJSON {
-		printJSON(map[string]any{
-			subType: "reward_redeemed", "id": e.RewardID, subTitle: e.RewardName,
-			subPoints: e.Points, "category_id": e.CategoryID, "child_name": e.ChildName, "ts": ts,
-		})
-	} else {
-		name := e.ChildName
-		if name == "" {
-			name = e.CategoryID
-		}
-		fmt.Printf("[%s] REWARD REDEEMED  %s (%d pts) — %s\n", ts, e.RewardName, e.Points, name)
+	name := e.ChildName
+	if name == "" {
+		name = e.CategoryID
 	}
+	emitWatchEvent(watchEvent{
+		Type: "reward_redeemed", TS: e.ObservedAt.Format(time.RFC3339), ID: e.RewardID, Title: e.RewardName,
+		Points: intPtr(e.Points), CategoryID: e.CategoryID, Name: e.ChildName, ChildName: e.ChildName,
+	}, fmt.Sprintf("REWARD REDEEMED  %s (%d pts) — %s", e.RewardName, e.Points, name))
 }
 
 func parseWatchResources(s string) ([]string, error) {
@@ -174,7 +240,7 @@ func parseWatchResources(s string) ([]string, error) {
 
 func poll(ctx context.Context, client *lib.Client, state *watchState, resources []string) {
 	now := time.Now()
-	ts := now.Format("15:04:05")
+	ts := now.Format(time.RFC3339)
 
 	var wg sync.WaitGroup
 	for _, r := range resources {
@@ -221,6 +287,12 @@ func poll(ctx context.Context, client *lib.Client, state *watchState, resources 
 				defer wg.Done()
 				pollPhotos(ctx, client, state, ts)
 			}()
+		case watchResourcePoints:
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				pollPoints(ctx, client, state, ts)
+			}()
 		}
 	}
 	wg.Wait()
@@ -233,15 +305,15 @@ func pollRewards(ctx context.Context, client *lib.Client, state *watchState, ts 
 		func(r lib.Reward) string { return r.ID },
 		func(r lib.Reward) bool { return r.Redeemed },
 		func(r lib.Reward) {
-			if outputFormat == outputJSON {
-				printJSON(map[string]any{
-					subType: "reward_redeemed", "id": r.ID, subTitle: r.Title,
-					subPoints: r.Points, "category_id": r.CategoryID, "ts": ts,
-				})
-			} else {
-				fmt.Printf("[%s] REWARD REDEEMED  %s (%d pts) — category %s\n",
-					ts, r.Title, r.Points, r.CategoryID)
+			name := state.name(r.CategoryID)
+			who := name
+			if who == "" {
+				who = "category " + r.CategoryID
 			}
+			emitWatchEvent(watchEvent{
+				Type: "reward_redeemed", TS: ts, ID: r.ID, Title: r.Title,
+				Points: intPtr(r.Points), CategoryID: r.CategoryID, Name: name,
+			}, fmt.Sprintf("REWARD REDEEMED  %s (%d pts) — %s", r.Title, r.Points, who))
 		},
 		state.seenRewardIDs, state.seeding, watchResourceRewards,
 	)
@@ -253,11 +325,8 @@ func pollLists(ctx context.Context, client *lib.Client, state *watchState, ts st
 		func(l lib.List) string { return l.ID },
 		nil,
 		func(l lib.List) {
-			if outputFormat == outputJSON {
-				printJSON(map[string]any{subType: "list_created", "id": l.ID, subTitle: l.Title, "ts": ts})
-			} else {
-				fmt.Printf("[%s] LIST CREATED     %s\n", ts, l.Title)
-			}
+			emitWatchEvent(watchEvent{Type: "list_created", TS: ts, ID: l.ID, Title: l.Title},
+				"LIST CREATED     "+l.Title)
 		},
 		state.seenListIDs, state.seeding, watchResourceLists,
 	)
@@ -269,11 +338,8 @@ func pollRoutines(ctx context.Context, client *lib.Client, state *watchState, ts
 		func(r lib.Routine) string { return r.ID },
 		nil,
 		func(r lib.Routine) {
-			if outputFormat == outputJSON {
-				printJSON(map[string]any{subType: "routine_created", "id": r.ID, subTitle: r.Title, "ts": ts})
-			} else {
-				fmt.Printf("[%s] ROUTINE CREATED  %s\n", ts, r.Title)
-			}
+			emitWatchEvent(watchEvent{Type: "routine_created", TS: ts, ID: r.ID, Title: r.Title},
+				"ROUTINE CREATED  "+r.Title)
 		},
 		state.seenRoutineIDs, state.seeding, watchResourceRoutines,
 	)
@@ -290,11 +356,8 @@ func pollMealSittings(ctx context.Context, client *lib.Client, state *watchState
 		func(s lib.MealSitting) string { return s.ID },
 		nil,
 		func(s lib.MealSitting) {
-			if outputFormat == outputJSON {
-				printJSON(map[string]any{subType: "meal_scheduled", "id": s.ID, "summary": s.Summary, subDate: s.Date, "ts": ts})
-			} else {
-				fmt.Printf("[%s] MEAL SCHEDULED   %s on %s\n", ts, s.Summary, s.Date)
-			}
+			emitWatchEvent(watchEvent{Type: "meal_scheduled", TS: ts, ID: s.ID, Summary: s.Summary, Date: s.Date},
+				fmt.Sprintf("MEAL SCHEDULED   %s on %s", s.Summary, s.Date))
 		},
 		state.seenMealSittingIDs, state.seeding, watchResourceMeals,
 	)
@@ -327,11 +390,8 @@ func pollPhotos(ctx context.Context, client *lib.Client, state *watchState, ts s
 		func(p lib.Photo) string { return p.ID },
 		nil,
 		func(p lib.Photo) {
-			if outputFormat == outputJSON {
-				printJSON(map[string]any{subType: "photo_added", "id": p.ID, "asset_type": p.AssetType, "ts": ts})
-			} else {
-				fmt.Printf("[%s] PHOTO ADDED      %s (%s)\n", ts, p.ID, p.AssetType)
-			}
+			emitWatchEvent(watchEvent{Type: "photo_added", TS: ts, ID: p.ID, AssetType: p.AssetType},
+				fmt.Sprintf("PHOTO ADDED      %s (%s)", p.ID, p.AssetType))
 		},
 		state.seenPhotoIDs, state.seeding, watchResourcePhotos,
 	)
@@ -346,14 +406,15 @@ func pollChores(ctx context.Context, client *lib.Client, state *watchState, now 
 		func(c lib.Chore) string { return c.ID },
 		nil,
 		func(c lib.Chore) {
-			if outputFormat == outputJSON {
-				printJSON(map[string]any{
-					subType: "chore_completed", "id": c.ID, subTitle: c.Title,
-					"assignee_id": c.AssigneeID, "ts": ts,
-				})
-			} else {
-				fmt.Printf("[%s] CHORE COMPLETED  %s — assignee %s\n", ts, c.Title, c.AssigneeID)
+			name := state.name(c.AssigneeID)
+			who := name
+			if who == "" {
+				who = "assignee " + c.AssigneeID
 			}
+			emitWatchEvent(watchEvent{
+				Type: "chore_completed", TS: ts, ID: c.ID, Title: c.Title,
+				Points: intPtr(c.Points), AssigneeID: c.AssigneeID, AssigneeName: name,
+			}, fmt.Sprintf("CHORE COMPLETED  %s — %s", c.Title, who))
 		},
 		state.seenChoreIDs, state.seeding, watchResourceChores,
 	)
@@ -387,24 +448,55 @@ func pollCalendar(ctx context.Context, client *lib.Client, state *watchState, no
 		if state.seeding {
 			continue
 		}
-		if outputFormat == outputJSON {
-			printJSON(map[string]any{
-				subType: "event_soon", "id": e.ID, subTitle: e.Title,
-				"start_at": e.StartAt, "minutes_until": int(diff.Minutes()), "ts": ts,
-			})
-		} else {
-			fmt.Printf("[%s] EVENT SOON       %s starts in %d min\n",
-				ts, e.Title, int(diff.Minutes()))
-		}
+		minutes := int(diff.Minutes())
+		emitWatchEvent(watchEvent{
+			Type: "event_soon", TS: ts, ID: e.ID, Title: e.Title,
+			StartAt: e.StartAt, MinutesUntil: intPtr(minutes),
+		}, fmt.Sprintf("EVENT SOON       %s starts in %d min", e.Title, minutes))
 	}
 	state.seenEventIDs = current
+}
+
+// pollPoints reports point balances that changed since the last poll. A
+// profile seen for the first time is recorded silently, like seeding.
+func pollPoints(ctx context.Context, client *lib.Client, state *watchState, ts string) {
+	points, err := client.GetRewardPoints(ctx, frameID)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[%s] Error listing points: %v\n", watchClock(ts), err)
+		return
+	}
+	for _, p := range points {
+		id := strconv.Itoa(p.CategoryID)
+		prev, known := state.balances[id]
+		state.balances[id] = p.CurrentPointBalance
+		if state.seeding || !known || prev == p.CurrentPointBalance {
+			continue
+		}
+		if state.name(id) == "" {
+			state.loadNames(ctx, client) // a profile added since the watch started
+		}
+		name := state.name(id)
+		who := name
+		if who == "" {
+			who = "category " + id
+		}
+		delta := p.CurrentPointBalance - prev
+		emitWatchEvent(watchEvent{
+			Type: "points_changed", TS: ts, CategoryID: id, Name: name,
+			From: intPtr(prev), To: intPtr(p.CurrentPointBalance), Delta: intPtr(delta),
+		}, fmt.Sprintf("POINTS CHANGED   %s %d → %d (%+d)", who, prev, p.CurrentPointBalance, delta))
+	}
 }
 
 func init() {
 	rootCmd.AddCommand(watchCmd)
 	watchCmd.Flags().IntVar(&watchInterval, "interval", 60, "Poll interval in seconds")
-	watchCmd.Flags().StringVar(&watchResources, "resources", resourceAll, "Comma-separated resources to watch: rewards,chores,calendar,lists,routines,meals,photos")
+	watchCmd.Flags().StringVar(&watchResources, "resources", resourceAll, "Comma-separated resources to watch: rewards,chores,calendar,lists,routines,meals,photos,points")
+	watchCmd.Flags().StringVar(&watchFormat, "format", "", "Event format: ndjson (default when stdout is not a terminal), pretty (default in a terminal) or text (default with -o table)")
+	watchCmd.Flags().StringVar(&watchExec, "exec", "", "Shell command to run per event, with the event JSON on stdin and SKYLIGHT_EVENT_TYPE/ID/TS set")
+	watchCmd.Flags().DurationVar(&watchExecWait, "exec-timeout", 30*time.Second, "How long one --exec run may take")
+	registerEnumFlagCompletion(watchCmd, "format", watchFormatNDJSON, watchFormatPretty, watchFormatText)
 	watchCmd.Flags().BoolVar(&watchPersist, "persist", false, "Persist reward deduplication state to disk across restarts (~/.skylight/poller-state.json)")
 	registerEnumFlagCompletion(watchCmd, "resources",
-		"rewards", "chores", "calendar", "lists", "routines", "meals", "photos", "all")
+		"rewards", "chores", "calendar", "lists", "routines", "meals", "photos", "points", "all")
 }

@@ -74,12 +74,39 @@ SKYLIGHT_REFRESH_TOKEN=your_token SKYLIGHT_FRAME_ID=3136444 skylight chore list
 
 ## Watch for live changes
 
-Prints a diff to stdout whenever rewards, chores, calendar events, lists, routines, meals, or photos change. Narrow it with `--resources`:
+Prints an event to stdout whenever rewards are redeemed, chores are completed, point balances change, events are about to start, or lists, routines, meals or photos are added. Narrow it with `--resources`:
 
 ```bash
 skylight watch
-skylight watch --resources chores,rewards
+skylight watch --resources chores,points
 ```
+
+When stdout is a pipe or a file, each event is one JSON object per line (NDJSON), with `type` and `ts` first. Status messages go to stderr, so the stream can be read line by line:
+
+```console
+$ skylight watch --resources chores,points | head -2
+{"type":"chore_completed","ts":"2026-12-22T18:04:11-06:00","id":"123-2026-12-22","title":"Unload dishwasher","points":2,"assignee_id":"6750001","assignee_name":"Sam"}
+{"type":"points_changed","ts":"2026-12-22T18:04:11-06:00","category_id":"6750001","name":"Sam","from":18,"to":20,"delta":2}
+```
+
+`skylight watch --help` lists every event type and its fields. `--format pretty` indents events as before, and `--format text` prints one line each.
+
+## React to events
+
+`--exec` runs a command once per event, in order. The event JSON arrives on stdin, with `SKYLIGHT_EVENT_TYPE`, `SKYLIGHT_EVENT_ID` and `SKYLIGHT_EVENT_TS` in the environment:
+
+```bash
+skylight watch --resources points,rewards --exec ./notify.sh
+```
+
+```bash
+#!/bin/sh
+# notify.sh: tell a parent when a balance crosses 20 stars.
+[ "$SKYLIGHT_EVENT_TYPE" = points_changed ] || exit 0
+jq -r 'select(.to >= 20 and .from < 20) | "\(.name) can afford a $10 reward!"' | send-to-phone
+```
+
+The command runs with `/bin/sh -c` (`cmd /C` on Windows), and its own output goes to stderr. Event data is passed only on stdin and in those variables, never on the command line, so a chore titled `$(rm -rf ~)` stays text. A run that fails, or takes longer than `--exec-timeout` (default 30s), logs a warning and the watch continues.
 
 ## Table output
 

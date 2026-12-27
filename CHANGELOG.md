@@ -17,6 +17,10 @@ All notable changes to this project will be documented in this file.
 - With `--output json` (the default) a failure also prints one JSON line on stderr after the message, with `kind`, `exit_code` and `message`, plus `http_status`, `api_code`, `resource`/`id`, `retry_after_seconds`, `succeeded`/`failed` and `hint` when known (#629)
 - Guided login: in a terminal, `skylight login` asks for a missing email and password (the password is not echoed) and saves the credentials by default. `--password-stdin` reads the password from stdin for scripts, so it stays out of shell history and `ps`. After logging in, the account's frame is saved when there is only one; with several, a terminal prompt asks which one (#630)
 - Profiles by name: every flag that takes a profile ID (`--assignee-id`, `--assignee-ids`, `--category-id`, `--category-ids`, `--profile-id`, on chores, calendar, rewards, routines, bounties, rotations, buddy, categories, profiles and Magic Import) also accepts the profile's name, matched exactly ignoring case: `--assignee-id sam`. Names are resolved with at most one category lookup per run, before any write; an unknown or ambiguous name fails and lists the profiles with their IDs. All-digit values are IDs and cost no lookup (#631)
+- `watch --resources points` emits `points_changed` events (`category_id`, `name`, `from`, `to`, `delta`) when a star balance changes (#634)
+- `watch --exec CMD` runs a command per event, in order, with the event JSON on stdin and `SKYLIGHT_EVENT_TYPE`/`ID`/`TS` in the environment. It has an `--exec-timeout` (default 30s), and failures warn without stopping the watch (#634)
+- `watch --format ndjson|pretty|text` (#634)
+- `chore_completed` events gain `points` and `assignee_name`. `reward_redeemed` events gain `name` (#634)
 
 ### Changed
 - **Exit code change:** a confirmation prompt that reaches EOF on stdin without an answer (cron, CI, `< /dev/null`) now fails with exit 1 and asks for `--yes`, instead of exiting 0 having done nothing. Scripts that ran destructive commands without `--yes` and without a terminal were silently doing nothing and now fail. An explicit `n` or a blank Enter prints `Aborted.` and still exits 0, and piped answers (`echo y | ...`) still work (#625)
@@ -26,6 +30,7 @@ All notable changes to this project will be documented in this file.
 - A command run with no credentials configured says `not logged in. Run 'skylight login' (or set SKYLIGHT_REFRESH_TOKEN)` instead of `creating client: user ID and token are required`. The missing-frame error now points at `skylight frame list` instead of `skylight frame devices`, which itself needs a frame (#630)
 - New dependency: `golang.org/x/term`, for the hidden password prompt (#630)
 - `reward create|update --category-ids` and `reward remove-stars --assignee-id` take strings instead of integers, so they also accept names (#631)
+- `watch` writes one JSON object per line (NDJSON) when stdout isn't a terminal, so `skylight watch | while read -r line` and `| jq` work. In a terminal the output is unchanged, and `--format pretty` restores the indented output anywhere. The `Watching …` banner and `Stopped.` now go to stderr. Event `ts` is RFC 3339 instead of `HH:MM:SS`. Text output still shows the time of day (#634)
 
 ### Fixed
 - `analytics` lists chores with the same count in title order, so `top_chores` no longer changes order between runs (#626)

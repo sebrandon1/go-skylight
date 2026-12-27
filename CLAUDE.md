@@ -74,7 +74,8 @@ cmd/                           # Cobra command definitions
   export.go                    # export — dump frame data to JSON file
   import.go                    # import — restore frame data from export JSON file
   import_remap.go              # Cross-frame import: remap categories by label, link sittings to new recipes
-  watch.go                     # watch — poll for changes and print events as they happen
+  watch.go                     # watch — poll for changes and print events as they happen (rewards, chores, calendar, lists, routines, meals, photos, points)
+  watch_emit.go                # watch event struct, ndjson/pretty/text emitter, --exec hook runner
   home.go                      # home — weekly combined view of events, tasks, lists, meals, routines
   status.go                    # status — quick overview of the connected frame
   week.go                      # Generic weekly slot builder (used by chore_week and calendar_week)
@@ -173,7 +174,7 @@ SKYLIGHT_QUIET=false
 - `status` -- Quick overview of the connected frame (chores, events, meals, lists, points)
 - `home` -- Weekly combined view of events, tasks, lists, meals, and routines (with `--no-tasks`, `--no-lists`, `--no-meals`, `--no-routines`)
 - `analytics` -- Family activity statistics over a time period (with `--days` or `--start-date`/`--end-date`)
-- `watch` -- Poll for changes and print events as they happen (with `--interval`, `--resources`, `--persist`)
+- `watch` -- Poll for changes and print events as they happen (with `--interval`, `--resources`, `--persist`, `--format ndjson|pretty|text`, `--exec CMD`, `--exec-timeout`; NDJSON when piped, status on stderr)
 - `export` -- Dump frame data to JSON file (with `--output-file`, `--resources`, `--days`)
 - `import` -- Restore frame data from export JSON file (with `--file`, `--dry-run`, `--resources`, `--skip-existing`)
 - `bounty create|list|update|delete` -- Chore + reward pairs
