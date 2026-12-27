@@ -41,6 +41,7 @@ cmd/                           # Cobra command definitions
   frame.go                     # frame list, info, devices, tabs, avatars, colors, list-albums, set-album, update
   frame_schedule.go            # frame schedule list|get|create|update|delete — per-device sleep/OK-to-Wake/screensaver blocks
   calendar.go                  # calendar list, get, create, create-countdown, day, week, schedule, update, delete, sources, source-enable/disable
+  calendar_recurrence.go       # calendar create/update --start/--end (frame-local times), --duration, --repeat/--on/--until/--count/--rrule, --location/--description/--timezone
   calendar_schedule.go         # `schedule` subcommand — agenda view builder
   calendar_week.go             # Weekly calendar view builder (Mon-Sun slots)
   calendar_month.go            # `month` subcommand — Mon-Sun weeks from the current week, or a full --month YYYY-MM grid
@@ -110,6 +111,7 @@ lib/                           # API client library
   bounty.go                    # Bounty (chore + reward pair) create, list, update, delete
   rotation.go                  # Chore rotation generator (rotating assignments across members)
   photo.go                     # Photo list, upload, delete, download
+  rrule.go                     # BuildRRule(RecurrenceSpec): FREQ/INTERVAL/BYDAY/UNTIL (UTC)/COUNT recurrence lines for calendar events
   routine.go                   # Routine create/list/get/update/delete (a routine is a chore with routine:true and a BYHOUR-encoded time slot); ListHabits (routines with habit_tracker streaks)
   *_test.go                    # Unit tests using httptest mock servers
   integration_test.go          # Integration tests (build tag: integration)
@@ -211,7 +213,7 @@ The `get` prefix (`get calendar list`, etc.) is still supported but hidden. Pref
 All update commands use `cmd.Flags().Changed()` to only send fields that were explicitly set:
 
 - `chore update --chore-id ID [--title] [--status] [--points] [--assignee-id] [--assignee-ids] [--apply-to-profiles all|one] [--date] [--due-time]` (`--apply-to-profiles` requires `--date`; `--assignee-ids` requires `--apply-to-profiles all`)
-- `calendar update --event-id ID [--title] [--start-at] [--end-at] [--all-day] [--color] [--category-id ID,...] [--emoji-icon] [--countdown]` (`--category-id` is repeatable and replaces the event's profiles; `--category-id=` clears them)
+- `calendar update --event-id ID [--title] [--start|--start-at] [--end|--duration|--end-at] [--all-day] [--repeat|--every|--on|--until|--count|--rrule] [--location] [--description] [--timezone] [--color] [--category-id ID,...] [--emoji-icon] [--countdown] [--dry-run]` (`--category-id` is repeatable and replaces the event's profiles; `--category-id=` clears them; `--repeat none` sends `rrule: []`; occurrence IDs `<series>-<epoch>` are refused)
 - `list update --list-id ID [--title] [--color]`
 - `list update-item --list-id ID --item-id ID [--title] [--completed]`
 - `reward update --reward-id ID [--title] [--points] [--emoji-icon]`

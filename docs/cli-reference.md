@@ -77,8 +77,8 @@ With `--save`, tokens go to the config file and are not printed. If the save fai
 ```bash
 skylight calendar list [--start-date DATE] [--end-date DATE]  # default: this month; end date is exclusive
 skylight calendar get --event-id ID            # finds events from 2 years ago to 3 years ahead
-skylight calendar create --title TITLE --start-at DATETIME [--end-at DATETIME] [--all-day] [--category-id ID ...] [--color COLOR] [--emoji-icon EMOJI]
-skylight calendar update --event-id ID [--title TITLE] [--start-at DATETIME] [--end-at DATETIME] [--all-day] [--category-id ID ...] [--color COLOR] [--emoji-icon EMOJI] [--countdown=BOOL]
+skylight calendar create --title TITLE (--start WHEN | --start-at RFC3339) [--end WHEN | --duration 1h | --end-at RFC3339] [--all-day] [--repeat daily|weekly|monthly|yearly] [--every N] [--on mon,thu] [--until DATE | --count N] [--rrule RULE] [--location TEXT] [--description TEXT] [--timezone ZONE] [--category-id ID ...] [--color COLOR] [--emoji-icon EMOJI] [--dry-run]
+skylight calendar update --event-id ID [--title TITLE] [--start WHEN | --start-at RFC3339] [--end WHEN | --duration 1h | --end-at RFC3339] [--all-day] [--repeat ...|none] [--every N] [--on DAYS] [--until DATE | --count N] [--rrule RULE] [--location TEXT] [--description TEXT] [--timezone ZONE] [--category-id ID ...] [--color COLOR] [--emoji-icon EMOJI] [--countdown=BOOL] [--dry-run]
 skylight calendar delete --event-id ID [--dry-run] [--yes]
 skylight calendar day [--date DATE]           # default: today
 skylight calendar sources
@@ -91,6 +91,10 @@ skylight calendar schedule [--date DATE] [--days N]   # agenda view; default: to
 ```
 
 Events carry an `emoji_icon`, which Skylight shows on event buttons and cards (for example on Buddy). It is returned in JSON output, and `--output table` prefixes it to the title. On `calendar update`, `--emoji-icon` is sent only when given, and an empty value is ignored, so an emoji can be changed but not removed. Events report every assigned profile in `category_ids`, and the first one as `category_id`.
+
+`--start` and `--end` are local times in the frame's timezone, or in `--timezone`: `"2026-12-29 09:00"`, `"2026-12-29T09:00"`, a time alone (`17:30`, `5:30pm`, today), or any relative date with an optional time (`tue 17:30`, `+1d 9am`). The event is sent with that offset (`-06:00` or `-05:00` across DST) and the zone's name in `timezone`. A date alone needs `--all-day`. Relative forms and a time alone in `--end` count from the start's day. `--duration` is an alternative to `--end`, and an end before the start fails before any request. `--start-at`/`--end-at` send RFC 3339 as is, as before, and can't be combined with `--start`/`--end`.
+
+`--repeat`, `--every`, `--on`, `--until` and `--count` build the event's `RRULE`. `--until` ends on that day in the event's timezone and is sent in UTC, as RFC 5545 requires, or as a date for all-day events. `--until` and `--count` exclude each other, and `--rrule` passes any rule through verbatim instead. `calendar update --repeat none` sends `rrule: []` to stop repeating. `calendar update` refuses occurrence IDs (`<seriesID>-<epoch>`, as `calendar list` shows them). Update the series by its ID, because editing a single occurrence isn't supported. `--location` and `--description` are passed through, and `--output table` adds a LOCATION column. `--dry-run` prints the request body instead of sending it.
 
 `--category-id` takes profile IDs from `skylight profile list`. Repeat it or pass a comma-separated list to assign an event to several profiles. On `calendar update` it replaces all of the event's profiles, and `--category-id=` (empty) removes them all. Without the flag, the profiles are left as they are. The JSON printed after `create` and `update` shows only one profile, because that is all the API returns there. Use `calendar get` to see them all.
 

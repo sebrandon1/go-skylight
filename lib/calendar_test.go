@@ -760,6 +760,10 @@ func TestCalendarEventData_MarshalCategories(t *testing.T) {
 		{"clear overrides IDs", CalendarEventData{CategoryID: "1", CategoryIDs: []string{"2"}, ClearCategories: true}, `{"category_ids":[]}`},
 		{"location, timezone and rrule", CalendarEventData{Location: "Pool", Timezone: "America/Chicago", RRule: []string{"RRULE:FREQ=DAILY"}}, `{"location":"Pool","timezone":"America/Chicago","rrule":["RRULE:FREQ=DAILY"]}`},
 		{"clear keeps other fields", CalendarEventData{Location: "Pool", ClearCategories: true}, `{"location":"Pool","category_ids":[]}`},
+		{"clear rrule", CalendarEventData{Location: "Pool", ClearRRule: true}, `{"location":"Pool","rrule":[]}`},
+		{"clear rrule overrides rule", CalendarEventData{RRule: []string{"RRULE:FREQ=DAILY"}, ClearRRule: true}, `{"rrule":[]}`},
+		{"clear both", CalendarEventData{ClearCategories: true, ClearRRule: true}, `{"category_ids":[],"rrule":[]}`},
+		{"empty lists omitted", CalendarEventData{Title: "Trip", CategoryIDs: []string{}, RRule: []string{}}, `{"summary":"Trip"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

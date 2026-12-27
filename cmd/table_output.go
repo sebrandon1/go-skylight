@@ -61,7 +61,7 @@ func printFramesTable(frames []lib.Frame) {
 
 func printCalendarTable(events []lib.CalendarEvent) {
 	w := newTableWriter()
-	fmt.Fprintln(w, "ID\tTITLE\tSTART\tEND\tALL DAY")
+	fmt.Fprintln(w, "ID\tTITLE\tSTART\tEND\tALL DAY\tLOCATION")
 	for _, e := range events {
 		allDay := boolNo
 		if e.AllDay {
@@ -71,8 +71,8 @@ func printCalendarTable(events []lib.CalendarEvent) {
 		if e.EmojiIcon != "" {
 			title = e.EmojiIcon + " " + title
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n",
-			e.ID, title, e.StartAt, e.EndAt, allDay)
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n",
+			e.ID, title, e.StartAt, e.EndAt, allDay, dashIfEmpty(e.Location))
 	}
 	w.Flush()
 }

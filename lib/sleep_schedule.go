@@ -46,29 +46,13 @@ const weekOrder = "SUMOTUWETHFRSA"
 // "RRULE:" prefix) from day names: sun..sat, or the groups daily, weekdays
 // and weekends. No days means every day.
 func WeeklyRRule(days []string) (string, error) {
-	var codes []string
-	for _, d := range days {
-		name := strings.ToLower(strings.TrimSpace(d))
-		if name == "" {
-			continue
-		}
-		group, ok := dayAliases[name]
-		if !ok {
-			var err error
-			if group, err = rruleByDay([]string{name}); err != nil {
-				return "", err
-			}
-		}
-		for _, c := range group {
-			if !slices.Contains(codes, c) {
-				codes = append(codes, c)
-			}
-		}
+	codes, err := byDayCodes(days)
+	if err != nil {
+		return "", err
 	}
 	if len(codes) == 0 {
 		return everyDayRRule, nil
 	}
-	slices.SortFunc(codes, func(a, b string) int { return strings.Index(weekOrder, a) - strings.Index(weekOrder, b) })
 	return "FREQ=WEEKLY;BYDAY=" + strings.Join(codes, ","), nil
 }
 

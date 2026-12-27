@@ -95,13 +95,8 @@ var calendarCreateCmd = &cobra.Command{
 			return err
 		}
 
-		client, err := getClient()
-		if err != nil {
-			return err
-		}
-
 		allDay := calendarAllDay
-		event, err := client.CreateCalendarEvent(cmd.Context(), frameID, lib.CalendarEventData{
+		data := lib.CalendarEventData{
 			Title:       calendarTitle,
 			StartAt:     calendarStartAt,
 			EndAt:       calendarEndAt,
@@ -109,7 +104,20 @@ var calendarCreateCmd = &cobra.Command{
 			Color:       calendarColor,
 			CategoryIDs: cleanIDs(calendarCategoryIDs),
 			EmojiIcon:   calendarEmojiIcon,
-		})
+		}
+		if err := applyEventSchedule(cmd, &data, allDay); err != nil {
+			return err
+		}
+		if dryRun {
+			return printEventDryRun("create", data)
+		}
+
+		client, err := getClient()
+		if err != nil {
+			return err
+		}
+
+		event, err := client.CreateCalendarEvent(cmd.Context(), frameID, data)
 		if err != nil {
 			return fmt.Errorf("creating calendar event: %w", err)
 		}
@@ -209,8 +217,7 @@ var calendarUpdateCmd = &cobra.Command{
 			return err
 		}
 
-		client, err := getClient()
-		if err != nil {
+		if err := rejectOccurrenceID(calendarEventID); err != nil {
 			return err
 		}
 
@@ -242,6 +249,17 @@ var calendarUpdateCmd = &cobra.Command{
 		if cmd.Flags().Changed(flagCountdown) {
 			countdown := calendarCountdown
 			data.CountdownEnabled = &countdown
+		}
+		if err := applyEventSchedule(cmd, &data, calendarAllDay); err != nil {
+			return err
+		}
+		if dryRun {
+			return printEventDryRun("update", data)
+		}
+
+		client, err := getClient()
+		if err != nil {
+			return err
 		}
 
 		event, err := client.UpdateCalendarEvent(cmd.Context(), frameID, calendarEventID, data)
@@ -506,24 +524,26 @@ func init() {
 	dateFlagVar(calendarListCmd.Flags(), &calendarEndDate, "end-date", "End date filter, exclusive, YYYY-MM-DD (default: start of next month, or one month after --start-date)")
 
 	calendarCreateCmd.Flags().StringVar(&calendarTitle, subTitle, "", "Event title")
-	calendarCreateCmd.Flags().StringVar(&calendarStartAt, "start-at", "", "Event start time")
-	calendarCreateCmd.Flags().StringVar(&calendarEndAt, "end-at", "", "Event end time")
+	calendarCreateCmd.Flags().StringVar(&calendarStartAt, "start-at", "", "Event start as RFC 3339, sent as is (e.g. 2026-06-05T09:00:00-05:00); see --start")
+	calendarCreateCmd.Flags().StringVar(&calendarEndAt, "end-at", "", "Event end as RFC 3339, sent as is; see --end")
 	calendarCreateCmd.Flags().BoolVar(&calendarAllDay, "all-day", false, "All day event")
 	calendarCreateCmd.Flags().StringVar(&calendarColor, "color", "", "Event color")
 	calendarCreateCmd.Flags().StringSliceVar(&calendarCategoryIDs, flagCategoryID, nil, "Profile (category) ID; repeatable or comma-separated (see \"skylight profile list\")")
 	calendarCreateCmd.Flags().StringVar(&calendarEmojiIcon, flagEmojiIcon, "", "Emoji shown with the event (e.g. on Buddy)")
+	addEventScheduleFlags(calendarCreateCmd)
 	markFlagRequired(calendarCreateCmd, subTitle)
-	markFlagRequired(calendarCreateCmd, "start-at")
+	calendarCreateCmd.MarkFlagsOneRequired(flagStart, "start-at")
 
 	calendarUpdateCmd.Flags().StringVar(&calendarEventID, "event-id", "", "Event ID to update")
 	calendarUpdateCmd.Flags().StringVar(&calendarTitle, subTitle, "", "Event title")
-	calendarUpdateCmd.Flags().StringVar(&calendarStartAt, "start-at", "", "Event start time")
-	calendarUpdateCmd.Flags().StringVar(&calendarEndAt, "end-at", "", "Event end time")
+	calendarUpdateCmd.Flags().StringVar(&calendarStartAt, "start-at", "", "Event start as RFC 3339, sent as is; see --start")
+	calendarUpdateCmd.Flags().StringVar(&calendarEndAt, "end-at", "", "Event end as RFC 3339, sent as is; see --end")
 	calendarUpdateCmd.Flags().BoolVar(&calendarAllDay, "all-day", false, "All day event")
 	calendarUpdateCmd.Flags().StringVar(&calendarColor, "color", "", "Event color")
 	calendarUpdateCmd.Flags().StringSliceVar(&calendarCategoryIDs, flagCategoryID, nil, "Profile (category) IDs; replaces the event's profiles, --category-id= clears them (repeatable or comma-separated)")
 	calendarUpdateCmd.Flags().BoolVar(&calendarCountdown, flagCountdown, false, "Show a countdown to this event on the frame (--countdown=false turns it off)")
 	calendarUpdateCmd.Flags().StringVar(&calendarEmojiIcon, flagEmojiIcon, "", "Emoji shown with the event (e.g. on Buddy)")
+	addEventScheduleFlags(calendarUpdateCmd)
 	markFlagRequired(calendarUpdateCmd, "event-id")
 
 	calendarDeleteCmd.Flags().StringVar(&calendarEventID, "event-id", "", "Event ID to delete")

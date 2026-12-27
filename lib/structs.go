@@ -139,23 +139,40 @@ type CalendarEventData struct {
 	// RRule makes the event recurring. Each entry is a recurrence line with
 	// its "RRULE:" prefix, as CalendarEvent.RRule returns it.
 	RRule []string `json:"rrule,omitempty"`
+	// ClearRRule sends rrule: [] to stop the event repeating. It overrides
+	// RRule.
+	ClearRRule bool `json:"-"`
 	// Deprecated: the API answers event_type "countdown" with HTTP 500. Use
 	// CountdownEnabled.
 	EventType string `json:"event_type,omitempty"`
 }
 
 // MarshalJSON sends an empty category_ids list when ClearCategories is set,
-// which omitempty would otherwise drop.
+// and an empty rrule list when ClearRRule is set, which omitempty would
+// otherwise drop.
 func (d CalendarEventData) MarshalJSON() ([]byte, error) {
 	type plain CalendarEventData
-	if !d.ClearCategories {
-		return json.Marshal(plain(d))
+	// A nil pointer omits the field; a pointer to an empty list sends [].
+	listField := func(values []string, clear bool) *[]string {
+		switch {
+		case clear:
+			return &[]string{}
+		case len(values) > 0:
+			return &values
+		}
+		return nil
 	}
-	d.CategoryID = ""
+	categoryIDs := listField(d.CategoryIDs, d.ClearCategories)
+	rrule := listField(d.RRule, d.ClearRRule)
+	if d.ClearCategories {
+		d.CategoryID = ""
+	}
+	d.CategoryIDs, d.RRule = nil, nil
 	return json.Marshal(struct {
 		plain
-		CategoryIDs []string `json:"category_ids"`
-	}{plain(d), []string{}})
+		CategoryIDs *[]string `json:"category_ids,omitempty"`
+		RRule       *[]string `json:"rrule,omitempty"`
+	}{plain(d), categoryIDs, rrule})
 }
 
 // calendarAPIResponse wraps the JSON-API envelope for calendar event list responses.
