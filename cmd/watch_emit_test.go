@@ -187,7 +187,7 @@ func TestWatchExec_FailureAndTimeoutContinue(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("hook scripts use /bin/sh")
 	}
-	for name, hook := range map[string]string{"failure": "exit 3", "timeout": "sleep 5"} {
+	for name, hook := range map[string]string{"failure": "exit 3", "timeout": "sleep 5; true"} {
 		t.Run(name, func(t *testing.T) {
 			out := useEmitter(t, &watchEmitter{format: watchFormatNDJSON, hook: hook, hookTimeout: 200 * time.Millisecond})
 			start := time.Now()

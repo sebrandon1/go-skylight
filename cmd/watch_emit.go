@@ -135,6 +135,7 @@ func (em *watchEmitter) runHook(e watchEvent, line []byte) {
 		"SKYLIGHT_EVENT_ID="+e.ID,
 		"SKYLIGHT_EVENT_TS="+e.TS,
 	)
+	isolateHook(c)
 	c.WaitDelay = time.Second // don't hang on a hook's orphaned children holding stderr
 	if err := c.Run(); err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
