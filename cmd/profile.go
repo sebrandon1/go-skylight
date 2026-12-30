@@ -153,12 +153,12 @@ func init() {
 	profileCreateCmd.Flags().StringVar(&profileColor, "color", "", "Profile color (hex, e.g. #FF0000)")
 	markFlagRequired(profileCreateCmd, "name")
 
-	profileUpdateCmd.Flags().StringVar(&profileID, "profile-id", "", "Profile ID to update")
+	profileFlagVar(profileUpdateCmd.Flags(), &profileID, "profile-id", "Profile ID to update")
 	profileUpdateCmd.Flags().StringVar(&profileName, "name", "", "Profile name")
 	profileUpdateCmd.Flags().StringVar(&profileColor, "color", "", "Profile color (hex, e.g. #FF0000)")
 	markFlagRequired(profileUpdateCmd, "profile-id")
 
-	profileDeleteCmd.Flags().StringVar(&profileID, "profile-id", "", "Profile ID")
+	profileFlagVar(profileDeleteCmd.Flags(), &profileID, "profile-id", "Profile ID")
 	profileDeleteCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without making API calls")
 	profileDeleteCmd.Flags().BoolVar(&yes, "yes", false, "Skip confirmation prompt")
 	markFlagRequired(profileDeleteCmd, "profile-id")

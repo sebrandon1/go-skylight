@@ -212,7 +212,7 @@ func init() {
 	buddyAccessoriesCmd.AddCommand(buddyAccessoriesUnlockCmd)
 
 	for _, c := range []*cobra.Command{buddyCharacterGetCmd, buddyCharacterSetCmd, buddyAccessoriesCmd, buddyAccessoriesUnlockCmd} {
-		c.Flags().StringVar(&buddyCategoryID, flagCategoryID, "", "Profile (category) ID")
+		profileFlagVar(c.Flags(), &buddyCategoryID, flagCategoryID, "Profile (category) ID")
 		markFlagRequired(c, flagCategoryID)
 	}
 

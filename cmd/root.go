@@ -125,8 +125,10 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 
 	// Authentication is lazy: getClient logs in the first time a command needs
 	// the API, so local commands (completion, template, config, help) never
-	// touch the network or rotate the refresh token.
-	return nil
+	// touch the network or rotate the refresh token. Profile names are the
+	// exception: resolving one needs the API, so resolveProfileFlags logs in
+	// only when a profile flag holds a name rather than an ID.
+	return resolveProfileFlags(cmd)
 }
 
 // tryRefreshTokenAuth attempts OAuth2 refresh-token auto-login. handled reports
@@ -350,6 +352,10 @@ func Execute() error {
 // rootPersistentPreRun can skip authentication for it.
 const annotationGroupHelp = "skylight/group-help"
 
+// annotationTrue is the value set on command and flag annotations that act as
+// markers (group help, date flags, profile flags).
+const annotationTrue = "true"
+
 // installGroupHandlers gives every command group below root that has no Run of
 // its own (chore, calendar, frame schedule, ...) a RunE, so cobra validates its
 // arguments. Without one, cobra prints the group's help for a mistyped
@@ -363,7 +369,7 @@ func installGroupHandlers(cmd *cobra.Command) {
 			if c.Annotations == nil {
 				c.Annotations = map[string]string{}
 			}
-			c.Annotations[annotationGroupHelp] = "true"
+			c.Annotations[annotationGroupHelp] = annotationTrue
 		}
 		installGroupHandlers(c)
 	}
