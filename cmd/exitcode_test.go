@@ -162,8 +162,8 @@ func TestExitCodes_NoCredentialsIsAuth(t *testing.T) {
 	if code := ExitCode(err); code != exitAuth {
 		t.Errorf("exit code = %d, want %d (%v)", code, exitAuth, err)
 	}
-	if err == nil || !strings.Contains(err.Error(), "user ID and token are required") {
-		t.Errorf("the message must still explain what is missing, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "skylight login") {
+		t.Errorf("the message must say how to log in, got %v", err)
 	}
 }
 
