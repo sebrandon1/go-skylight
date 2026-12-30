@@ -135,7 +135,7 @@ Weekly combined view of calendar events, pending tasks, and active lists.
 ### Watch (Live Polling)
 
 ```bash
-skylight watch [--interval 60] [--resources rewards,chores,calendar,lists,routines,meals,photos]
+skylight watch [--interval 60] [--resources rewards,chores,calendar,lists,routines,meals,photos,points] [--format ndjson] [--exec CMD]
 ```
 
 Prints new completions and upcoming events as they happen. Ctrl+C to stop.

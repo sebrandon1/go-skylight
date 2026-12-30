@@ -655,6 +655,8 @@ func TestPoll_AllResources(t *testing.T) {
 			fmt.Fprint(w, `{"data":[]}`)
 		case strings.HasSuffix(r.URL.Path, "/messages"):
 			fmt.Fprint(w, `{"data":[]}`)
+		case strings.HasSuffix(r.URL.Path, "/reward_points"):
+			fmt.Fprint(w, `[]`)
 		default:
 			t.Fatalf("unexpected request: %s", r.URL.Path)
 		}
@@ -668,6 +670,7 @@ func TestPoll_AllResources(t *testing.T) {
 		seenRoutineIDs:     make(map[string]struct{}),
 		seenMealSittingIDs: make(map[string]struct{}),
 		seenPhotoIDs:       make(map[string]struct{}),
+		balances:           make(map[string]int),
 	}
 
 	// poll() fans the resources out over goroutines; a clean run with no
