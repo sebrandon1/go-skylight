@@ -4,6 +4,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"testing"
 )
@@ -29,6 +30,13 @@ func TestMain(m *testing.M) {
 	} {
 		_ = os.Unsetenv(key)
 	}
+	// Cobra binds the default completion command's writer to
+	// rootCmd.OutOrStdout() the first time it builds it. Build it now, against
+	// io.Discard, so a test that captures os.Stdout around Execute can't leave
+	// it pointing at a closed pipe.
+	rootCmd.SetOut(io.Discard)
+	rootCmd.InitDefaultCompletionCmd()
+	rootCmd.SetOut(nil)
 	code := m.Run()
 	_ = os.RemoveAll(home)
 	os.Exit(code)

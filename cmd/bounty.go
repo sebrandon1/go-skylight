@@ -211,6 +211,9 @@ func runBountyDeleteAll(cmd *cobra.Command) error {
 	}
 
 	printSuccessf("Deleted %d/%d bounties", deleted, len(bounties))
+	if failed := len(bounties) - deleted; failed > 0 {
+		return newPartialError(deleted, len(bounties), fmt.Errorf("%d of %d bounties could not be deleted", failed, len(bounties)))
+	}
 	return nil
 }
 

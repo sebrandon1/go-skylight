@@ -166,6 +166,20 @@ skylight import --file backup.json [--dry-run] [--resources chores,rewards]
 
 Use `-o json` when you need to parse data programmatically. Use `-o table` for human-readable display. Default is `json`.
 
+## Errors and Exit Codes
+
+On failure, stderr has the message (`Error: ...`) and then one JSON line, e.g. `{"error":{"kind":"not_found","exit_code":4,"message":"...","http_status":404}}`. Branch on the exit code, not on the wording:
+
+| Code | Kind | What to do |
+|---|---|---|
+| 2 | `usage` | Fix the command (flag name, missing flag, bad value). Don't retry unchanged |
+| 3 | `auth` | Stop and ask the user to run `skylight login --save`. Retrying won't help |
+| 4 | `not_found` | The ID doesn't exist (already deleted, wrong frame). Re-list to find the right ID |
+| 5 | `validation` | The API rejected the input; read `message`/`api_code` and `hint` and fix it |
+| 6 | `rate_limited`, `network`, `server` | Transient: wait (`retry_after_seconds` if given) and retry once or twice |
+| 7 | `partial` | Some items of a bulk command succeeded (`succeeded`, `failed`). Report which, and don't blindly re-run the whole batch, or the successful items get duplicated |
+| 1 | `error` | Anything else; report the message |
+
 ## Notes
 
 - Chore IDs for recurring instances follow the format `ID-YYYY-MM-DD` or `ID-YYYY-MM-DD-HHMM`

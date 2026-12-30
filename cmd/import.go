@@ -468,7 +468,7 @@ func runImport(ctx context.Context, client *lib.Client, data ExportData, want ma
 
 	printSuccessf("Imported %d/%d items successfully.\n", total-failed, total)
 	if failed > 0 {
-		return fmt.Errorf("%d/%d items failed to import", failed, total)
+		return newPartialError(total-failed, total, fmt.Errorf("%d/%d items failed to import", failed, total))
 	}
 	return nil
 }

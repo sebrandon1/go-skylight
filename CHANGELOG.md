@@ -6,12 +6,15 @@ All notable changes to this project will be documented in this file.
 
 ### Breaking
 - Noted retroactively: since #233 (v0.1.8, July 2026), `reward points` prints `[{name, balance}]` instead of the API's `[{category_id, current_point_balance}]`. Scripts still reading `.current_point_balance` get nothing (and `// 0` yields 0); read `.balance` instead. `.category_id` is back as of #626, now as a string (#626)
+- Failures no longer always exit 1: see the exit codes above. Scripts that test `$? -ne 0` are unaffected; scripts that test `$? -eq 1` need updating. `bounty delete --all` now exits 7 when some deletions fail, instead of 0 (#629)
 
 ### Added
 - `reward points` JSON includes each balance's profile `category_id` (a string, like `assignee_id` on chores), so balances can be joined with chores by ID. `analytics` assignee entries add `category_id` and `points_earned`, the points of chores completed in the window; the text report gains an `EARNED` column (#626)
 - Golden tests for the JSON output of `reward points`, `analytics`, `chore list`, `status`, `home` and `export` in `cmd/testdata/json/`. Removing or renaming a JSON field is now a breaking change that needs a CHANGELOG entry (#626)
 - Every date flag accepts relative dates as well as `YYYY-MM-DD`: `today`, `tomorrow`, `yesterday`, `+3d`, `-7d`, `+2w`, `-1m` (month ends clamp), `mon`...`sun` (the next occurrence, counting today), `last-mon`...`last-sun`, `week-start` and `month-start`. They resolve to the local date before any API call, and an invalid value lists the accepted forms (#627)
 - `lib.WithAccessToken` seeds a `NewClientWithRefreshToken` client with a saved access token, skipping the initial exchange; the first 401 renews as usual (#628)
+- Documented exit codes: 2 usage error, 3 authentication, 4 not found, 5 rejected by the API, 6 retryable (rate limit, network, 5xx), 7 partial failure of a bulk command; 1 stays for anything else. They are listed in `skylight --help` and `docs/cli-reference.md` (#629)
+- With `--output json` (the default) a failure also prints one JSON line on stderr after the message, with `kind`, `exit_code` and `message`, plus `http_status`, `api_code`, `resource`/`id`, `retry_after_seconds`, `succeeded`/`failed` and `hint` when known (#629)
 
 ### Changed
 - **Exit code change:** a confirmation prompt that reaches EOF on stdin without an answer (cron, CI, `< /dev/null`) now fails with exit 1 and asks for `--yes`, instead of exiting 0 having done nothing. Scripts that ran destructive commands without `--yes` and without a terminal were silently doing nothing and now fail. An explicit `n` or a blank Enter prints `Aborted.` and still exits 0, and piped answers (`echo y | ...`) still work (#625)

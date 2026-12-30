@@ -347,8 +347,9 @@ func TestBountyDeleteAll_ContinuesAfterDeleteFailure(t *testing.T) {
 	var out, stderr string
 	out = captureStdout(func() {
 		stderr = captureStderr(func() {
-			if err := bountyDeleteCmd.RunE(bountyDeleteCmd, nil); err != nil {
-				t.Errorf("unexpected error: %v", err)
+			// One of two deletions failed: a partial failure, exit code 7.
+			if err := bountyDeleteCmd.RunE(bountyDeleteCmd, nil); ExitCode(err) != exitPartial {
+				t.Errorf("want a partial-failure error, got %v", err)
 			}
 		})
 	})

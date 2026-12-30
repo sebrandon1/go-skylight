@@ -127,7 +127,7 @@ func markFlagRequired(cmd *cobra.Command, name string) {
 // back as a confusing "not found".
 func validateRequiredFlags(cmd *cobra.Command) error {
 	if err := cmd.ValidateRequiredFlags(); err != nil {
-		return err
+		return asUsageError(err)
 	}
 	var blank []string
 	cmd.Flags().VisitAll(func(f *pflag.Flag) {
@@ -139,7 +139,7 @@ func validateRequiredFlags(cmd *cobra.Command) error {
 		}
 	})
 	if len(blank) > 0 {
-		return fmt.Errorf("required flag(s) %s must not be empty", strings.Join(blank, ", "))
+		return usageErrorf("required flag(s) %s must not be empty", strings.Join(blank, ", "))
 	}
 	return nil
 }
@@ -158,7 +158,7 @@ func validateDate(date string) error {
 		return nil
 	}
 	if _, err := time.Parse(lib.DateFormat, date); err != nil {
-		return fmt.Errorf("invalid date %q: use YYYY-MM-DD format", date)
+		return usageErrorf("invalid date %q: use YYYY-MM-DD format", date)
 	}
 	return nil
 }
@@ -197,7 +197,7 @@ func validateEnum(value string, allowed []string) error {
 	if value == "" || slices.Contains(allowed, value) {
 		return nil
 	}
-	return fmt.Errorf("invalid value %q: must be one of %s", value, strings.Join(allowed, ", "))
+	return usageErrorf("invalid value %q: must be one of %s", value, strings.Join(allowed, ", "))
 }
 
 // pointEntry is a reward point balance with its category ID resolved to a

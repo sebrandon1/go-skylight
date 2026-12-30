@@ -392,7 +392,7 @@ var listClearCompletedCmd = &cobra.Command{
 		deleted, err := client.ClearCompletedListItems(cmd.Context(), frameID, listID)
 		if err != nil {
 			if deleted > 0 {
-				return fmt.Errorf("deleted %d item(s) before error: %w", deleted, err)
+				return newPartialError(deleted, 0, fmt.Errorf("deleted %d item(s) before error: %w", deleted, err))
 			}
 			return fmt.Errorf("clearing completed items: %w", err)
 		}

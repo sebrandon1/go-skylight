@@ -184,7 +184,7 @@ var groceryAddCmd = &cobra.Command{
 		for _, item := range groceryItems {
 			if _, err := client.AddListItem(ctx, frameID, groceryListID, lib.ListItemData{Title: item}); err != nil {
 				if added > 0 {
-					return fmt.Errorf("added %d item(s) before error on %q: %w", added, item, err)
+					return newPartialError(added, len(groceryItems), fmt.Errorf("added %d item(s) before error on %q: %w", added, item, err))
 				}
 				return fmt.Errorf("adding item %q: %w", item, err)
 			}
@@ -330,7 +330,7 @@ var groceryClearCmd = &cobra.Command{
 		n, err := client.ClearCompletedListItems(cmd.Context(), frameID, groceryListID)
 		if err != nil {
 			if n > 0 {
-				return fmt.Errorf("deleted %d item(s) before error: %w", n, err)
+				return newPartialError(n, 0, fmt.Errorf("deleted %d item(s) before error: %w", n, err))
 			}
 			return fmt.Errorf("clearing grocery list: %w", err)
 		}
