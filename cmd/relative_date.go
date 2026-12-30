@@ -30,7 +30,7 @@ func dateFlagVar(fs *pflag.FlagSet, p *string, name, usage string) {
 		usage += " (" + hint + ")"
 	}
 	fs.StringVar(p, name, "", usage)
-	_ = fs.SetAnnotation(name, annotationDateFlag, []string{"true"})
+	_ = fs.SetAnnotation(name, annotationDateFlag, []string{annotationTrue})
 }
 
 // dateNow is the clock for relative dates; tests replace it.

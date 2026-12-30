@@ -22,14 +22,14 @@ const profileFlagHint = `profile ID or name, see "skylight profile list"`
 // profileFlagVar registers a flag taking one profile ID or name.
 func profileFlagVar(fs *pflag.FlagSet, p *string, name, usage string) {
 	fs.StringVar(p, name, "", usage+" ("+profileFlagHint+")")
-	_ = fs.SetAnnotation(name, annotationProfileFlag, []string{"true"})
+	_ = fs.SetAnnotation(name, annotationProfileFlag, []string{annotationTrue})
 }
 
 // profileSliceFlagVar registers a flag taking several profile IDs or names,
 // repeatable or comma-separated.
 func profileSliceFlagVar(fs *pflag.FlagSet, p *[]string, name, usage string) {
 	fs.StringSliceVar(p, name, nil, usage+" ("+profileFlagHint+"s)")
-	_ = fs.SetAnnotation(name, annotationProfileFlag, []string{"true"})
+	_ = fs.SetAnnotation(name, annotationProfileFlag, []string{annotationTrue})
 }
 
 // profileCategories memoizes ListCategories per client, so an invocation
@@ -90,7 +90,7 @@ func resolveProfileFlags(cmd *cobra.Command) error {
 		ids := make([]string, len(values))
 		for i, v := range values {
 			if ids[i], err = resolveProfileName(v, cats); err != nil {
-				return fmt.Errorf("--%s: %w", f.Name, err)
+				return usageErrorf("--%s: %w", f.Name, err)
 			}
 			if dryRun && ids[i] != v {
 				fmt.Fprintf(os.Stderr, "--%s %s: %s (%s)\n", f.Name, strings.TrimSpace(v), strings.TrimSpace(categoryLabel(ids[i], cats)), ids[i])

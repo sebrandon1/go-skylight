@@ -352,6 +352,10 @@ func Execute() error {
 // rootPersistentPreRun can skip authentication for it.
 const annotationGroupHelp = "skylight/group-help"
 
+// annotationTrue is the value set on command and flag annotations that act as
+// markers (group help, date flags, profile flags).
+const annotationTrue = "true"
+
 // installGroupHandlers gives every command group below root that has no Run of
 // its own (chore, calendar, frame schedule, ...) a RunE, so cobra validates its
 // arguments. Without one, cobra prints the group's help for a mistyped
@@ -365,7 +369,7 @@ func installGroupHandlers(cmd *cobra.Command) {
 			if c.Annotations == nil {
 				c.Annotations = map[string]string{}
 			}
-			c.Annotations[annotationGroupHelp] = "true"
+			c.Annotations[annotationGroupHelp] = annotationTrue
 		}
 		installGroupHandlers(c)
 	}

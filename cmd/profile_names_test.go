@@ -155,6 +155,9 @@ func TestResolveProfileFlags_UnknownNameFailsBeforeWrites(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), `--assignee-id: no profile named "nobody". Profiles: Sam (6750001)`) {
 		t.Errorf("want an unknown-name error listing the profiles, got %v", err)
 	}
+	if code := ExitCode(err); code != exitUsage {
+		t.Errorf("exit code = %d, want %d (usage error)", code, exitUsage)
+	}
 }
 
 func TestResolveProfileFlags_DryRunShowsResolution(t *testing.T) {
