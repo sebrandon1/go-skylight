@@ -51,6 +51,11 @@ A change is breaking if it requires callers to update their code. Examples:
 - Removing or renaming an exported function or type
 - Changing the signature of an exported function
 - Removing a `json` tag field from a publicly documented struct
+- Removing or renaming a field in a command's JSON output. Scripts depend on
+  these names, so the change needs a `### Breaking` CHANGELOG entry that maps
+  the old field to the new one. The golden files in `cmd/testdata/json/` fail
+  when a command's JSON shape changes; after an intended change, regenerate
+  them with `go test ./cmd -run TestJSONGolden -update`
 
 Add a `BREAKING CHANGE:` footer to the commit message when introducing a
 breaking change:

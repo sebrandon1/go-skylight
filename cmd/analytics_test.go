@@ -234,3 +234,37 @@ func TestBuildAssigneeStatsNonNumericCategoryWarns(t *testing.T) {
 		t.Errorf("numeric PointBalance want 42, got %d", num.PointBalance)
 	}
 }
+
+func TestComputeAnalytics_PointsEarnedAndIDs(t *testing.T) {
+	chores := []lib.Chore{
+		{AssigneeID: "1", Title: "Vacuum", Status: lib.ChoreStatusComplete, Points: 3},
+		{AssigneeID: "1", Title: "Dishes", Status: lib.ChoreStatusComplete, Points: 2},
+		{AssigneeID: "1", Title: "Trash", Status: lib.ChoreStatusPending, Points: 10}, // not completed: not earned
+		{AssigneeID: "2", Title: "Trash", Status: lib.ChoreStatusPending, Points: 10},
+	}
+	catNames := map[string]string{"1": "Alice", "2": "Bob"}
+	points := []lib.RewardPointEntry{{CategoryID: 1, CurrentPointBalance: 12}}
+
+	start, end := analyticsTimeRange()
+	stats := computeAnalytics(chores, nil, points, nil, catNames, start, end)
+	if len(stats.Assignees) != 2 {
+		t.Fatalf("expected 2 assignees, got %d", len(stats.Assignees))
+	}
+	alice, bob := stats.Assignees[0], stats.Assignees[1]
+	if alice.CategoryID != "1" || alice.PointsEarned != 5 || alice.PointBalance != 12 {
+		t.Errorf("Alice: want category_id 1, 5 earned, balance 12, got %+v", alice)
+	}
+	if bob.CategoryID != "2" || bob.PointsEarned != 0 {
+		t.Errorf("Bob: want category_id 2 and 0 earned with no completed chores, got %+v", bob)
+	}
+}
+
+func TestBuildTopChores_TiesSortByTitle(t *testing.T) {
+	counts := map[string]*choreCount{"Trash": {total: 2}, "Dishes": {total: 2}, "Vacuum": {total: 3}}
+	for range 20 { // map iteration order varies; the result must not
+		got := buildTopChores(counts)
+		if got[0].Title != "Vacuum" || got[1].Title != "Dishes" || got[2].Title != "Trash" {
+			t.Fatalf("want Vacuum, Dishes, Trash, got %+v", got)
+		}
+	}
+}

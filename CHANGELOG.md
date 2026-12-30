@@ -4,9 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Breaking
+- Noted retroactively: since #233 (v0.1.8, July 2026), `reward points` prints `[{name, balance}]` instead of the API's `[{category_id, current_point_balance}]`. Scripts still reading `.current_point_balance` get nothing (and `// 0` yields 0); read `.balance` instead. `.category_id` is back as of #626, now as a string (#626)
+
+### Added
+- `reward points` JSON includes each balance's profile `category_id` (a string, like `assignee_id` on chores), so balances can be joined with chores by ID. `analytics` assignee entries add `category_id` and `points_earned`, the points of chores completed in the window; the text report gains an `EARNED` column (#626)
+- Golden tests for the JSON output of `reward points`, `analytics`, `chore list`, `status`, `home` and `export` in `cmd/testdata/json/`. Removing or renaming a JSON field is now a breaking change that needs a CHANGELOG entry (#626)
+
 ### Changed
 - **Exit code change:** a confirmation prompt that reaches EOF on stdin without an answer (cron, CI, `< /dev/null`) now fails with exit 1 and asks for `--yes`, instead of exiting 0 having done nothing. Scripts that ran destructive commands without `--yes` and without a terminal were silently doing nothing and now fail. An explicit `n` or a blank Enter prints `Aborted.` and still exits 0, and piped answers (`echo y | ...`) still work (#625)
 - **Exit code change:** an unknown subcommand under a command group (`skylight calendar wek`, `skylight frame schedule lsit`) now exits 1 with a "Did you mean" suggestion, instead of printing the group's help and exiting 0. A group with no subcommand still prints help and exits 0, without logging in (#625)
+
+### Fixed
+- `analytics` lists chores with the same count in title order, so `top_chores` no longer changes order between runs (#626)
 
 ## [v0.2.14] - 2026-12-18
 

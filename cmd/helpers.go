@@ -201,10 +201,12 @@ func validateEnum(value string, allowed []string) error {
 }
 
 // pointEntry is a reward point balance with its category ID resolved to a
-// human-readable name.
+// human-readable name. CategoryID is a string so scripts can join it with the
+// other ID fields (chore assignee_id, category id), which are all strings.
 type pointEntry struct {
-	Name    string `json:"name"`
-	Balance int    `json:"balance"`
+	CategoryID string `json:"category_id"`
+	Name       string `json:"name"`
+	Balance    int    `json:"balance"`
 }
 
 // resolveRewardPointNames maps each point entry's numeric CategoryID to a
@@ -220,7 +222,7 @@ func resolveRewardPointNames(points []lib.RewardPointEntry, categories []lib.Cat
 		if name == "" {
 			name = key
 		}
-		entries = append(entries, pointEntry{Name: name, Balance: p.CurrentPointBalance})
+		entries = append(entries, pointEntry{CategoryID: key, Name: name, Balance: p.CurrentPointBalance})
 	}
 	return entries
 }

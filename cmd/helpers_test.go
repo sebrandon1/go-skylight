@@ -625,9 +625,9 @@ func TestResolveRewardPointNames(t *testing.T) {
 
 	got := resolveRewardPointNames(points, categories)
 	want := []pointEntry{
-		{Name: "Alice", Balance: 10},
-		{Name: "Bob", Balance: 20},
-		{Name: "99", Balance: 5},
+		{CategoryID: "1", Name: "Alice", Balance: 10},
+		{CategoryID: "2", Name: "Bob", Balance: 20},
+		{CategoryID: "99", Name: "99", Balance: 5},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d entries, want %d", len(got), len(want))

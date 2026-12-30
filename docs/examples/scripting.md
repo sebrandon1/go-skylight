@@ -15,6 +15,29 @@ skylight reward points | jq '[.[].balance] | add'
 skylight category list | jq '[.[].label]'
 ```
 
+### Join chores with star balances by profile ID
+
+`chore list` gives each chore's `assignee_id`, and `reward points` gives each profile's `category_id` (both strings). Join on the ID, not the display name, since names can be edited and aren't unique:
+
+```bash
+skylight chore list --after 2026-12-14 --before 2026-12-21 > chores.json
+skylight reward points > points.json
+jq -n --slurpfile chores chores.json --slurpfile points points.json '
+  $points[0] | map(. as $p | {
+    name,
+    balance,
+    done: ($chores[0] | map(select(.assignee_id == $p.category_id and .status == "complete")) | length)
+  })'
+```
+
+`analytics` does the same per profile, with `category_id`, `completed_chores`, `points_earned` in the window and `point_balance`:
+
+```bash
+skylight analytics --start-date 2026-12-14 --end-date 2026-12-20 | jq '.assignees[] | {category_id, name, points_earned, point_balance}'
+```
+
+JSON field names are a stable contract. New fields can appear, but a field is only removed or renamed in a release whose CHANGELOG lists it under **Breaking**.
+
 ## Use environment variables (CI, cron, Docker)
 
 Pass credentials without a config file:
