@@ -172,7 +172,7 @@ func TestPersistentPreRunE_SkipsAutoLoginForConfigSubcommands(t *testing.T) {
 	}
 }
 
-func TestPersistentPreRunE_RefreshTokenFlow(t *testing.T) {
+func TestGetClient_RefreshTokenFlow(t *testing.T) {
 	resetAuthState(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -195,8 +195,7 @@ func TestPersistentPreRunE_RefreshTokenFlow(t *testing.T) {
 	deviceFingerprint = "fp-1"
 	email, password = "", ""
 
-	cmd := &cobra.Command{Use: "frame"}
-	if err := rootCmd.PersistentPreRunE(cmd, nil); err != nil {
+	if err := getClientErr(); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if autoClient == nil {
@@ -218,7 +217,7 @@ func TestPersistentPreRunE_RefreshTokenFlow(t *testing.T) {
 	}
 }
 
-func TestPersistentPreRunE_RefreshTokenFlow_DefaultsFingerprint(t *testing.T) {
+func TestGetClient_RefreshTokenFlow_DefaultsFingerprint(t *testing.T) {
 	resetAuthState(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -241,8 +240,7 @@ func TestPersistentPreRunE_RefreshTokenFlow_DefaultsFingerprint(t *testing.T) {
 	deviceFingerprint = ""
 	email, password = "", ""
 
-	cmd := &cobra.Command{Use: "frame"}
-	if err := rootCmd.PersistentPreRunE(cmd, nil); err != nil {
+	if err := getClientErr(); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if autoClient == nil {
@@ -259,7 +257,7 @@ func TestPersistentPreRunE_RefreshTokenFlow_DefaultsFingerprint(t *testing.T) {
 	}
 }
 
-func TestPersistentPreRunE_RefreshTokenFlow_PersistFailureIsNonFatal(t *testing.T) {
+func TestGetClient_RefreshTokenFlow_PersistFailureIsNonFatal(t *testing.T) {
 	resetAuthState(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -287,8 +285,7 @@ func TestPersistentPreRunE_RefreshTokenFlow_PersistFailureIsNonFatal(t *testing.
 	email, password = "", ""
 
 	// A save failure must not propagate as an error — auth already succeeded.
-	cmd := &cobra.Command{Use: "frame"}
-	if err := rootCmd.PersistentPreRunE(cmd, nil); err != nil {
+	if err := getClientErr(); err != nil {
 		t.Errorf("expected non-fatal save failure, got error: %v", err)
 	}
 	if autoClient == nil {
@@ -296,7 +293,7 @@ func TestPersistentPreRunE_RefreshTokenFlow_PersistFailureIsNonFatal(t *testing.
 	}
 }
 
-func TestPersistentPreRunE_RefreshTokenFlow_Failure(t *testing.T) {
+func TestGetClient_RefreshTokenFlow_Failure(t *testing.T) {
 	resetAuthState(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -314,13 +311,12 @@ func TestPersistentPreRunE_RefreshTokenFlow_Failure(t *testing.T) {
 	deviceFingerprint = "fp-1"
 	email, password = "", ""
 
-	cmd := &cobra.Command{Use: "frame"}
-	if err := rootCmd.PersistentPreRunE(cmd, nil); err == nil {
+	if err := getClientErr(); err == nil {
 		t.Error("expected an error when the refresh token exchange fails")
 	}
 }
 
-func TestPersistentPreRunE_LegacyEmailPasswordFlow(t *testing.T) {
+func TestGetClient_LegacyEmailPasswordFlow(t *testing.T) {
 	resetAuthState(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -338,8 +334,7 @@ func TestPersistentPreRunE_LegacyEmailPasswordFlow(t *testing.T) {
 	email, password = "u@example.com", "pw"
 	token, userID = "", ""
 
-	cmd := &cobra.Command{Use: "frame"}
-	if err := rootCmd.PersistentPreRunE(cmd, nil); err != nil {
+	if err := getClientErr(); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if userID != "uid1" || token != "tok1" {
@@ -350,7 +345,7 @@ func TestPersistentPreRunE_LegacyEmailPasswordFlow(t *testing.T) {
 	}
 }
 
-func TestPersistentPreRunE_LegacyEmailPasswordFlow_Failure(t *testing.T) {
+func TestGetClient_LegacyEmailPasswordFlow_Failure(t *testing.T) {
 	resetAuthState(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -368,8 +363,7 @@ func TestPersistentPreRunE_LegacyEmailPasswordFlow_Failure(t *testing.T) {
 	email, password = "u@example.com", "wrong"
 	token, userID = "", ""
 
-	cmd := &cobra.Command{Use: "frame"}
-	if err := rootCmd.PersistentPreRunE(cmd, nil); err == nil {
+	if err := getClientErr(); err == nil {
 		t.Error("expected an error when legacy login fails")
 	}
 }
@@ -424,6 +418,14 @@ func TestPersistentPreRunE_AcceptsValidOutputFormats(t *testing.T) {
 // token in the sequence token-1, token-2, and so on.
 func newSingleUseOAuthServer(t *testing.T, first string) {
 	t.Helper()
+	newSingleUseOAuthServerExpiring(t, first, 3600)
+}
+
+// newSingleUseOAuthServerExpiring is newSingleUseOAuthServer with the access
+// tokens' expires_in. With 0 the CLI caches no access token, so every run
+// rotates the refresh token.
+func newSingleUseOAuthServerExpiring(t *testing.T, first string, expiresIn int) {
+	t.Helper()
 	var mu sync.Mutex
 	current, n := first, 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -440,7 +442,7 @@ func newSingleUseOAuthServer(t *testing.T, first string) {
 		n++
 		current = fmt.Sprintf("token-%d", n)
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"access_token":"access-%d","refresh_token":%q,"expires_in":3600}`, n, current)
+		fmt.Fprintf(w, `{"access_token":"access-%d","refresh_token":%q,"expires_in":%d}`, n, current, expiresIn)
 	}))
 	t.Cleanup(srv.Close)
 	orig := lib.OAuthURL
@@ -450,7 +452,7 @@ func newSingleUseOAuthServer(t *testing.T, first string) {
 
 func TestRotateRefreshToken_ConcurrentRunsRotateInTurn(t *testing.T) {
 	resetAuthState(t)
-	newSingleUseOAuthServer(t, "stale-start")
+	newSingleUseOAuthServerExpiring(t, "stale-start", 0) // no access-token cache
 	configPath = filepath.Join(t.TempDir(), "config")
 	if err := os.WriteFile(configPath, []byte("SKYLIGHT_REFRESH_TOKEN=stale-start\nSKYLIGHT_DEVICE_FINGERPRINT=fp\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -557,7 +559,7 @@ func TestCLIClientOptions_RetryTransientGET(t *testing.T) {
 
 func TestRotateRefreshToken_RefreshUsesTokenSavedByAnotherRun(t *testing.T) {
 	resetAuthState(t)
-	newSingleUseOAuthServer(t, "start")
+	newSingleUseOAuthServerExpiring(t, "start", 0) // no access-token cache
 	configPath = filepath.Join(t.TempDir(), "config")
 	if err := os.WriteFile(configPath, []byte("SKYLIGHT_REFRESH_TOKEN=start\nSKYLIGHT_DEVICE_FINGERPRINT=fp\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -618,4 +620,10 @@ func TestRotateRefreshToken_SavesGeneratedFingerprint(t *testing.T) {
 	if !strings.Contains(string(raw), cfgDeviceFingerprint+"=") {
 		t.Errorf("generated fingerprint was not saved: %q", raw)
 	}
+}
+
+// getClientErr runs getClient for tests that only need its error.
+func getClientErr() error {
+	_, err := getClient()
+	return err
 }

@@ -66,6 +66,8 @@ docker run --rm \
 
 Config file: `~/.skylight/config` (override with `--config`). CLI flags take precedence.
 
+Refresh tokens are single-use, and each exchange revokes the previous access token. So the CLI logs in only when a command calls the API (`completion`, `template`, `config` and `help` work offline), and it keeps the access token in `~/.skylight/session.json` (mode 0600, next to the config) until shortly before it expires. Back-to-back commands and overlapping cron jobs then share one token instead of rotating the refresh token on every run. The cache is tied to the refresh token in the config file, so a new `login --save` ignores it. A token passed with `--refresh-token` or only through `SKYLIGHT_REFRESH_TOKEN` is never cached. To clear it: `rm ~/.skylight/session.json`.
+
 ## Guides
 
 | Document | Description |
