@@ -30,15 +30,19 @@ Go CLI and client library for the [Skylight Calendar](https://www.ourskylight.co
 # Install
 go install github.com/sebrandon1/go-skylight@latest
 
-# One-time login — obtains and saves the OAuth2 refresh token
-# to ~/.skylight/config so subsequent commands authenticate automatically
-skylight login --email user@example.com --password yourpassword --save
+# One-time login: asks for your email and password (not echoed), picks your
+# frame, and saves the OAuth2 refresh token and frame to ~/.skylight/config
+# so subsequent commands authenticate automatically
+skylight login
+
+# In scripts, pipe the password instead of putting it on the command line:
+printf '%s' "$SKYLIGHT_PASSWORD" | skylight login --email user@example.com --password-stdin --save
 
 # Or bring your own refresh token:
 export SKYLIGHT_REFRESH_TOKEN=YOUR_REFRESH_TOKEN
 
 # Use any command
-skylight chore list --frame-id FRAME_ID
+skylight chore list
 skylight calendar list --start-date 2024-01-15
 skylight reward points
 skylight status

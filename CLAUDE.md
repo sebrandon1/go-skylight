@@ -10,6 +10,7 @@ Go 1.27.0 minimum, toolchain 1.27.5 (see `go.mod`)
 
 - `github.com/spf13/cobra` -- CLI framework
 - `golang.org/x/time` -- Rate limiter for API client
+- `golang.org/x/term` -- Hidden password prompt for `login`
 
 ## Build / Test / Lint
 
@@ -35,7 +36,8 @@ cmd/                           # Cobra command definitions
   root.go                      # Root command, persistent flags (--email, --password, --token, --user-id, --frame-id, --config, --refresh-token, --device-fingerprint, --output, --quiet), version
   constants.go                 # Shared config-key names and subcommand strings
   completion.go                # Shell completion command (bash/zsh/fish/powershell)
-  session.go                   # login command (with --save flag for config file)
+  session.go                   # login command (with --save flag for config file, --password-stdin)
+  login_prompt.go              # login prompts: email, hidden password, frame selection
   config.go                    # Config file loading/saving (~/.skylight/config)
   configcmd.go                 # config show|get|set|unset|edit subcommands
   frame.go                     # frame list, info, devices, tabs, avatars, colors, list-albums, set-album, update
