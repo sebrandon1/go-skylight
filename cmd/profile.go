@@ -125,8 +125,8 @@ var profileDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete profile %s?", profileID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete profile %s?", profileID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

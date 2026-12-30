@@ -120,8 +120,8 @@ var memberBlockCmd = &cobra.Command{
 			printDryRun("block member %s", memberID)
 			return nil
 		}
-		if !confirmAction(fmt.Sprintf("Block member %s from frame %s?", memberID, frameID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Block member %s from frame %s?", memberID, frameID)); !ok {
+			return err
 		}
 		client, err := getClient()
 		if err != nil {

@@ -179,8 +179,8 @@ var magicImportUndoCmd = &cobra.Command{
 			printDryRun("undo magic import %s", magicImportID)
 			return nil
 		}
-		if !confirmAction(fmt.Sprintf("Undo magic import %s?", magicImportID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Undo magic import %s?", magicImportID)); !ok {
+			return err
 		}
 		client, err := getClient()
 		if err != nil {

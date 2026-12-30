@@ -1,6 +1,9 @@
 package cmd
 
 import (
+	"bytes"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -914,5 +917,50 @@ func TestConfigCommandExists(t *testing.T) {
 		if !found {
 			t.Errorf("Expected subcommand '%s' under config", name)
 		}
+	}
+}
+
+func TestUnknownSubcommandFails(t *testing.T) {
+	installGroupHandlers(rootCmd)
+	cases := []struct {
+		args       []string
+		wantErr    string
+		suggestion string
+	}{
+		{[]string{"calendar", "wek"}, `unknown command "wek" for "skylight calendar"`, "week"},
+		{[]string{"chore", "lst"}, `unknown command "lst" for "skylight chore"`, "list"},
+		{[]string{"frame", "schedule", "lsit"}, `unknown command "lsit" for "skylight frame schedule"`, ""},
+		{[]string{"chore", "notifications", "sho"}, `unknown command "sho" for "skylight chore notifications"`, "show"},
+		{[]string{"buddy", "character", "gte"}, `unknown command "gte" for "skylight buddy character"`, "get"},
+	}
+	for _, tc := range cases {
+		t.Run(strings.Join(tc.args, "_"), func(t *testing.T) {
+			rootCmd.SetArgs(tc.args)
+			err := rootCmd.Execute()
+			if err == nil {
+				t.Fatalf("expected an error for %v", tc.args)
+			}
+			if !strings.Contains(err.Error(), tc.wantErr) {
+				t.Errorf("error %q does not contain %q", err, tc.wantErr)
+			}
+			if tc.suggestion != "" && (!strings.Contains(err.Error(), "Did you mean this?") || !strings.Contains(err.Error(), "\t"+tc.suggestion+"\n")) {
+				t.Errorf("error %q does not suggest %q", err, tc.suggestion)
+			}
+		})
+	}
+}
+
+func TestGroupWithoutArgsPrintsHelp(t *testing.T) {
+	installGroupHandlers(rootCmd)
+	var out bytes.Buffer
+	rootCmd.SetOut(&out)
+	t.Cleanup(func() { rootCmd.SetOut(nil) })
+	// No credentials are given: a group printing help must not try to log in.
+	rootCmd.SetArgs([]string{"frame", "schedule", "--config", filepath.Join(t.TempDir(), "none")})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("frame schedule with no args: %v", err)
+	}
+	if !strings.Contains(out.String(), "Available Commands:") {
+		t.Errorf("expected help output, got %q", out.String())
 	}
 }

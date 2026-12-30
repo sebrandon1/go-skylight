@@ -231,8 +231,8 @@ var groceryDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete grocery list %s?", groceryListID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete grocery list %s?", groceryListID)); !ok {
+			return err
 		}
 
 		client, err := getClient()
@@ -262,8 +262,8 @@ var groceryDeleteItemCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete item %s from grocery list %s?", groceryItemID, groceryListID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete item %s from grocery list %s?", groceryItemID, groceryListID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

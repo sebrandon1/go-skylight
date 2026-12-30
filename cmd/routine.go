@@ -234,8 +234,8 @@ var routineDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete routine %s?", routineID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete routine %s?", routineID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

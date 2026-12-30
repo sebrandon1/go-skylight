@@ -340,8 +340,8 @@ var choreDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete chore %s?", choreID)) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete chore %s?", choreID)); !ok {
+			return err
 		}
 
 		client, err := getClient()

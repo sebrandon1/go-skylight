@@ -158,8 +158,8 @@ var photoDeleteCmd = &cobra.Command{
 			return nil
 		}
 
-		if !confirmAction(fmt.Sprintf("Delete %d photo(s)?", len(photoID))) {
-			return nil
+		if ok, err := confirmAction(fmt.Sprintf("Delete %d photo(s)?", len(photoID))); !ok {
+			return err
 		}
 
 		ids := make([]int, 0, len(photoID))
