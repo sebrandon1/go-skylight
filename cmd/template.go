@@ -378,7 +378,7 @@ func init() {
 	markFlagRequired(templateSaveCmd, "name")
 
 	templateApplyCmd.Flags().StringVar(&templateName, "name", "", "Template name")
-	templateApplyCmd.Flags().StringVar(&templateStartDate, "start-date", "", "Override due date for all chores (YYYY-MM-DD)")
+	dateFlagVar(templateApplyCmd.Flags(), &templateStartDate, "start-date", "Override due date for all chores (YYYY-MM-DD)")
 	templateApplyCmd.Flags().StringSliceVar(&templateResources, "resources", nil, "Resources to apply: chores, rewards (default: both)")
 	templateApplyCmd.Flags().BoolVar(&templateDryRun, "dry-run", false, "Preview without making API calls")
 	markFlagRequired(templateApplyCmd, "name")

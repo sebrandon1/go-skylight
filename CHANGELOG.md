@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - `reward points` JSON includes each balance's profile `category_id` (a string, like `assignee_id` on chores), so balances can be joined with chores by ID. `analytics` assignee entries add `category_id` and `points_earned`, the points of chores completed in the window; the text report gains an `EARNED` column (#626)
 - Golden tests for the JSON output of `reward points`, `analytics`, `chore list`, `status`, `home` and `export` in `cmd/testdata/json/`. Removing or renaming a JSON field is now a breaking change that needs a CHANGELOG entry (#626)
+- Every date flag accepts relative dates as well as `YYYY-MM-DD`: `today`, `tomorrow`, `yesterday`, `+3d`, `-7d`, `+2w`, `-1m` (month ends clamp), `mon`...`sun` (the next occurrence, counting today), `last-mon`...`last-sun`, `week-start` and `month-start`. They resolve to the local date before any API call, and an invalid value lists the accepted forms (#627)
 
 ### Changed
 - **Exit code change:** a confirmation prompt that reaches EOF on stdin without an answer (cron, CI, `< /dev/null`) now fails with exit 1 and asks for `--yes`, instead of exiting 0 having done nothing. Scripts that ran destructive commands without `--yes` and without a terminal were silently doing nothing and now fail. An explicit `n` or a blank Enter prints `Aborted.` and still exits 0, and piped answers (`echo y | ...`) still work (#625)

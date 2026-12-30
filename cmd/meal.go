@@ -679,13 +679,13 @@ func init() {
 	mealDeleteRecipeCmd.Flags().BoolVar(&yes, "yes", false, "Skip confirmation prompt")
 	markFlagRequired(mealDeleteRecipeCmd, "recipe-id")
 
-	mealSittingsCmd.Flags().StringVar(&sittingDateMin, "date-min", "", "Minimum date, YYYY-MM-DD (default: start of this month, or one month before --date-max)")
+	dateFlagVar(mealSittingsCmd.Flags(), &sittingDateMin, "date-min", "Minimum date, YYYY-MM-DD (default: start of this month, or one month before --date-max)")
 	mealSittingsCmd.Flags().StringSliceVar(&sittingProfileIDs, flagProfileID, nil, "Only show sittings assigned to this Profile ID (repeatable or comma-separated)")
-	mealSittingsCmd.Flags().StringVar(&sittingDateMax, "date-max", "", "Maximum date, exclusive, YYYY-MM-DD (default: start of next month, or one month after --date-min)")
+	dateFlagVar(mealSittingsCmd.Flags(), &sittingDateMax, "date-max", "Maximum date, exclusive, YYYY-MM-DD (default: start of next month, or one month after --date-min)")
 
 	mealCreateSittingCmd.Flags().StringVar(&recipeID, "recipe-id", "", "Recipe ID")
 	mealCreateSittingCmd.Flags().StringVar(&sittingSummary, "summary", "", "Meal sitting summary/title")
-	mealCreateSittingCmd.Flags().StringVar(&sittingDate, subDate, "", "Sitting date")
+	dateFlagVar(mealCreateSittingCmd.Flags(), &sittingDate, subDate, "Sitting date")
 	mealCreateSittingCmd.Flags().StringVar(&mealCategoryID, "meal-category-id", "", "Meal category ID")
 	mealCreateSittingCmd.Flags().StringSliceVar(&sittingProfileIDs, flagProfileID, nil, "Assign to Profile ID (repeatable or comma-separated; Calendar Plus)")
 	markFlagRequired(mealCreateSittingCmd, "recipe-id")
@@ -694,7 +694,7 @@ func init() {
 
 	mealUpdateSittingCmd.Flags().StringVar(&sittingID, "sitting-id", "", "Meal sitting ID")
 	mealUpdateSittingCmd.Flags().StringVar(&sittingSummary, "summary", "", "Meal sitting summary/title")
-	mealUpdateSittingCmd.Flags().StringVar(&sittingDate, subDate, "", "Date of the occurrence to update (YYYY-MM-DD)")
+	dateFlagVar(mealUpdateSittingCmd.Flags(), &sittingDate, subDate, "Date of the occurrence to update (YYYY-MM-DD)")
 	mealUpdateSittingCmd.Flags().StringSliceVar(&sittingProfileIDs, flagProfileID, nil, "Profile IDs to assign (repeatable or comma-separated; empty clears; Calendar Plus)")
 	markFlagRequired(mealUpdateSittingCmd, subDate)
 	mealUpdateSittingCmd.Flags().StringVar(&recipeID, "recipe-id", "", "Recipe ID")
@@ -702,14 +702,14 @@ func init() {
 	markFlagRequired(mealUpdateSittingCmd, "sitting-id")
 
 	mealDeleteSittingCmd.Flags().StringVar(&sittingID, "sitting-id", "", "Meal sitting ID")
-	mealDeleteSittingCmd.Flags().StringVar(&sittingDate, subDate, "", "Instance date to delete (YYYY-MM-DD)")
+	dateFlagVar(mealDeleteSittingCmd.Flags(), &sittingDate, subDate, "Instance date to delete (YYYY-MM-DD)")
 	mealDeleteSittingCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without making API calls")
 	mealDeleteSittingCmd.Flags().BoolVar(&yes, "yes", false, "Skip confirmation prompt")
 	markFlagRequired(mealDeleteSittingCmd, "sitting-id")
 	markFlagRequired(mealDeleteSittingCmd, subDate)
 
 	mealGetSittingCmd.Flags().StringVar(&sittingID, "sitting-id", "", "Meal sitting ID")
-	mealGetSittingCmd.Flags().StringVar(&sittingDate, subDate, "", "Date of the occurrence (YYYY-MM-DD)")
+	dateFlagVar(mealGetSittingCmd.Flags(), &sittingDate, subDate, "Date of the occurrence (YYYY-MM-DD)")
 	markFlagRequired(mealGetSittingCmd, "sitting-id")
 	markFlagRequired(mealGetSittingCmd, subDate)
 
@@ -717,13 +717,13 @@ func init() {
 	markFlagRequired(mealAddToGroceryCmd, "recipe-id")
 
 	mealSittingRecipeCmd.Flags().StringVar(&sittingID, "sitting-id", "", "Meal sitting ID")
-	mealSittingRecipeCmd.Flags().StringVar(&sittingDate, subDate, "", "Date of the occurrence (YYYY-MM-DD)")
+	dateFlagVar(mealSittingRecipeCmd.Flags(), &sittingDate, subDate, "Date of the occurrence (YYYY-MM-DD)")
 	markFlagRequired(mealSittingRecipeCmd, "sitting-id")
 	markFlagRequired(mealSittingRecipeCmd, subDate)
 
 	mealPlanCmd.Flags().StringSliceVar(&mealPlanRecipeIDs, "recipes", nil, "Recipe IDs (comma-separated)")
 	mealPlanCmd.Flags().StringSliceVar(&mealPlanCategoryIDs, "categories", nil, "Meal category IDs (comma-separated)")
-	mealPlanCmd.Flags().StringVar(&mealPlanStartDate, "start-date", "", "Start date (YYYY-MM-DD)")
+	dateFlagVar(mealPlanCmd.Flags(), &mealPlanStartDate, "start-date", "Start date (YYYY-MM-DD)")
 	markFlagRequired(mealPlanCmd, "recipes")
 	markFlagRequired(mealPlanCmd, "categories")
 	markFlagRequired(mealPlanCmd, "start-date")

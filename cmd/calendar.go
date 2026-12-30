@@ -494,16 +494,16 @@ func init() {
 	calendarCmd.AddCommand(calendarDayCmd)
 	calendarCmd.AddCommand(calendarScheduleCmd)
 
-	calendarDayCmd.Flags().StringVar(&calendarDayDate, subDate, "", "Date to show (YYYY-MM-DD, default today)")
+	dateFlagVar(calendarDayCmd.Flags(), &calendarDayDate, subDate, "Date to show (YYYY-MM-DD, default today)")
 
-	calendarScheduleCmd.Flags().StringVar(&calendarScheduleDate, subDate, "", "Start date (YYYY-MM-DD, default today)")
+	dateFlagVar(calendarScheduleCmd.Flags(), &calendarScheduleDate, subDate, "Start date (YYYY-MM-DD, default today)")
 	calendarScheduleCmd.Flags().IntVar(&calendarScheduleDays, "days", 3, "Number of days to show")
 
 	calendarGetCmd.Flags().StringVar(&calendarEventID, "event-id", "", "Event ID to get")
 	markFlagRequired(calendarGetCmd, "event-id")
 
-	calendarListCmd.Flags().StringVar(&calendarStartDate, "start-date", "", "Start date filter, YYYY-MM-DD (default: start of this month, or one month before --end-date)")
-	calendarListCmd.Flags().StringVar(&calendarEndDate, "end-date", "", "End date filter, exclusive, YYYY-MM-DD (default: start of next month, or one month after --start-date)")
+	dateFlagVar(calendarListCmd.Flags(), &calendarStartDate, "start-date", "Start date filter, YYYY-MM-DD (default: start of this month, or one month before --end-date)")
+	dateFlagVar(calendarListCmd.Flags(), &calendarEndDate, "end-date", "End date filter, exclusive, YYYY-MM-DD (default: start of next month, or one month after --start-date)")
 
 	calendarCreateCmd.Flags().StringVar(&calendarTitle, subTitle, "", "Event title")
 	calendarCreateCmd.Flags().StringVar(&calendarStartAt, "start-at", "", "Event start time")
@@ -532,13 +532,13 @@ func init() {
 	markFlagRequired(calendarDeleteCmd, "event-id")
 
 	calendarCreateCountdownCmd.Flags().StringVar(&calendarTitle, subTitle, "", "Countdown event title")
-	calendarCreateCountdownCmd.Flags().StringVar(&calendarCountdownDate, subDate, "", "Target date (YYYY-MM-DD)")
+	dateFlagVar(calendarCreateCountdownCmd.Flags(), &calendarCountdownDate, subDate, "Target date (YYYY-MM-DD)")
 	calendarCreateCountdownCmd.Flags().StringVar(&calendarEmojiIcon, flagEmojiIcon, "", "Emoji shown with the countdown")
 	calendarCreateCountdownCmd.Flags().StringSliceVar(&calendarCategoryIDs, flagCategoryID, nil, "Profile (category) ID; repeatable or comma-separated (see \"skylight profile list\")")
 	markFlagRequired(calendarCreateCountdownCmd, subTitle)
 	markFlagRequired(calendarCreateCountdownCmd, subDate)
 
-	calendarWeekCmd.Flags().StringVar(&calendarWeekDate, subDate, "", "Week containing this date (YYYY-MM-DD, default current week)")
+	dateFlagVar(calendarWeekCmd.Flags(), &calendarWeekDate, subDate, "Week containing this date (YYYY-MM-DD, default current week)")
 
 	calendarSourceEnableCmd.Flags().StringVar(&calendarSourceID, "source-id", "", "Source calendar ID")
 	markFlagRequired(calendarSourceEnableCmd, "source-id")
