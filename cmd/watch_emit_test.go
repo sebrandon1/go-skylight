@@ -210,13 +210,13 @@ func TestWatchExec_FailureAndTimeoutContinue(t *testing.T) {
 
 func TestNewWatchEmitter_Validates(t *testing.T) {
 	setFlag(t, watchCmd, "format", "xml")
-	if _, err := newWatchEmitter(watchCmd); err == nil || !strings.Contains(err.Error(), "--format") {
-		t.Errorf("bad --format: %v", err)
+	if _, err := newWatchEmitter(watchCmd); err == nil || !strings.Contains(err.Error(), "--format") || ExitCode(err) != exitUsage {
+		t.Errorf("bad --format: want a usage error, got %v", err)
 	}
 	setFlag(t, watchCmd, "format", watchFormatText)
 	setFlag(t, watchCmd, "exec-timeout", "0s")
-	if _, err := newWatchEmitter(watchCmd); err == nil || !strings.Contains(err.Error(), "--exec-timeout") {
-		t.Errorf("zero --exec-timeout: %v", err)
+	if _, err := newWatchEmitter(watchCmd); err == nil || !strings.Contains(err.Error(), "--exec-timeout") || ExitCode(err) != exitUsage {
+		t.Errorf("zero --exec-timeout: want a usage error, got %v", err)
 	}
 }
 

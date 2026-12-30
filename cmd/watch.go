@@ -75,7 +75,7 @@ reward redemptions. Has no effect unless rewards is in --resources.
 Press Ctrl+C to stop.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if watchInterval < 1 {
-			return fmt.Errorf("--interval must be at least 1")
+			return usageErrorf("--interval must be at least 1")
 		}
 
 		if err := requireFrameID(); err != nil {
@@ -215,10 +215,10 @@ func newWatchEmitter(cmd *cobra.Command) (*watchEmitter, error) {
 		format = defaultWatchFormat(stdoutIsTerminal())
 	}
 	if err := validateEnum(format, []string{watchFormatNDJSON, watchFormatPretty, watchFormatText}); err != nil {
-		return nil, fmt.Errorf("--format: %w", err)
+		return nil, usageErrorf("--format: %w", err)
 	}
 	if watchExecWait <= 0 {
-		return nil, fmt.Errorf("--exec-timeout must be positive")
+		return nil, usageErrorf("--exec-timeout must be positive")
 	}
 	return &watchEmitter{out: os.Stdout, format: format, hook: watchExec, hookTimeout: watchExecWait, ctx: cmd.Context()}, nil
 }
