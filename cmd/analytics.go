@@ -117,7 +117,7 @@ var analyticsCmd = &cobra.Command{
 			},
 			func() error {
 				var err error
-				events, err = client.ListCalendarEvents(ctx, frameID, startStr, endStr, frame.TimeZone)
+				events, err = client.ListCalendarEvents(ctx, frameID, startStr, addDays(endStr, 1), frame.TimeZone) // date_max is exclusive
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "Warning: calendar events unavailable: %v\n", err)
 				}

@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file.
 - `watch` writes one JSON object per line (NDJSON) when stdout isn't a terminal, so `skylight watch | while read -r line` and `| jq` work. In a terminal the output is unchanged, and `--format pretty` restores the indented output anywhere. The `Watching …` banner and `Stopped.` now go to stderr. Event `ts` is RFC 3339 instead of `HH:MM:SS`. Text output still shows the time of day (#634)
 
 ### Fixed
+- `calendar week`, `calendar day` and `calendar schedule`, and the events in `home`, `status`, `watch` and `analytics`, include the last day they cover. The API excludes `date_max`, so `calendar week` had no Sunday events and `calendar day` and `status` had none at all. Meals in `home`, `status` and `watch` are fixed the same way (#621)
 - `analytics` lists chores with the same count in title order, so `top_chores` no longer changes order between runs (#626)
 
 ## [v0.2.14] - 2026-12-18

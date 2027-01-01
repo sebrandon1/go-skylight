@@ -24,6 +24,7 @@ var statusCmd = &cobra.Command{
 
 		ctx := cmd.Context()
 		today := time.Now().Format(lib.DateFormat)
+		tomorrow := addDays(today, 1) // date_max is exclusive
 
 		frame, err := client.GetFrame(ctx, frameID)
 		if err != nil {
@@ -56,7 +57,7 @@ var statusCmd = &cobra.Command{
 			},
 			func() error {
 				var err error
-				events, err = client.ListCalendarEvents(ctx, frameID, today, today, frame.TimeZone)
+				events, err = client.ListCalendarEvents(ctx, frameID, today, tomorrow, frame.TimeZone)
 				if err != nil {
 					return fmt.Errorf("listing calendar events: %w", err)
 				}
@@ -82,7 +83,7 @@ var statusCmd = &cobra.Command{
 				var err error
 				sittings, err = client.ListMealSittings(ctx, frameID, lib.MealSittingListOptions{
 					DateMin: today,
-					DateMax: today,
+					DateMax: tomorrow,
 				})
 				if err != nil {
 					return fmt.Errorf("listing meal sittings: %w", err)
