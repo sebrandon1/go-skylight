@@ -348,10 +348,10 @@ func pollRoutines(ctx context.Context, client *lib.Client, state *watchState, ts
 func pollMealSittings(ctx context.Context, client *lib.Client, state *watchState, now time.Time, ts string) {
 	today := now.Format(lib.DateFormat)
 	monday, _ := weekStart("")
-	sunday := monday.AddDate(0, 0, 6).Format(lib.DateFormat)
+	nextMonday := monday.AddDate(0, 0, 7).Format(lib.DateFormat) // date_max is exclusive
 	state.seenMealSittingIDs = pollAndDiff(ts,
 		func() ([]lib.MealSitting, error) {
-			return client.ListMealSittings(ctx, frameID, lib.MealSittingListOptions{DateMin: today, DateMax: sunday})
+			return client.ListMealSittings(ctx, frameID, lib.MealSittingListOptions{DateMin: today, DateMax: nextMonday})
 		},
 		func(s lib.MealSitting) string { return s.ID },
 		nil,
@@ -422,7 +422,7 @@ func pollChores(ctx context.Context, client *lib.Client, state *watchState, now 
 
 func pollCalendar(ctx context.Context, client *lib.Client, state *watchState, now time.Time, ts string) {
 	today := now.Format(lib.DateFormat)
-	events, err := client.ListCalendarEvents(ctx, frameID, today, today, state.timezone)
+	events, err := client.ListCalendarEvents(ctx, frameID, today, addDays(today, 1), state.timezone) // date_max is exclusive
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "[%s] Error listing calendar events: %v\n", ts, err)
 		return

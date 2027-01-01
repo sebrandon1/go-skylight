@@ -25,6 +25,7 @@ var homeCmd = &cobra.Command{
 
 		monday, _ := weekStart("")
 		sunday := monday.AddDate(0, 0, 6)
+		nextMonday := monday.AddDate(0, 0, 7).Format(lib.DateFormat) // date_max is exclusive
 		today := time.Now().Format(lib.DateFormat)
 
 		client, err := getClient()
@@ -49,7 +50,7 @@ var homeCmd = &cobra.Command{
 		fns := []func() error{
 			func() error {
 				var err error
-				events, err = client.ListCalendarEvents(ctx, frameID, monday.Format(lib.DateFormat), sunday.Format(lib.DateFormat), frame.TimeZone)
+				events, err = client.ListCalendarEvents(ctx, frameID, monday.Format(lib.DateFormat), nextMonday, frame.TimeZone)
 				if err != nil {
 					return fmt.Errorf("listing calendar events: %w", err)
 				}
@@ -85,7 +86,7 @@ var homeCmd = &cobra.Command{
 				var err error
 				meals, err = client.ListMealSittings(ctx, frameID, lib.MealSittingListOptions{
 					DateMin: monday.Format(lib.DateFormat),
-					DateMax: sunday.Format(lib.DateFormat),
+					DateMax: nextMonday,
 				})
 				if err != nil {
 					return fmt.Errorf("listing meal sittings: %w", err)

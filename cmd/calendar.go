@@ -362,7 +362,7 @@ var calendarWeekCmd = &cobra.Command{
 		if err != nil {
 			return fmt.Errorf("computing week start: %w", err)
 		}
-		sunday := monday.AddDate(0, 0, 6)
+		nextMonday := monday.AddDate(0, 0, 7)
 
 		client, err := getClient()
 		if err != nil {
@@ -379,7 +379,7 @@ var calendarWeekCmd = &cobra.Command{
 			ctx,
 			frameID,
 			monday.Format(lib.DateFormat),
-			sunday.Format(lib.DateFormat),
+			nextMonday.Format(lib.DateFormat), // date_max is exclusive
 			frame.TimeZone,
 		)
 		if err != nil {
@@ -411,7 +411,7 @@ var calendarScheduleCmd = &cobra.Command{
 			start = time.Now().UTC().Truncate(24 * time.Hour)
 		}
 
-		end := start.AddDate(0, 0, calendarScheduleDays-1)
+		end := start.AddDate(0, 0, calendarScheduleDays) // date_max is exclusive
 
 		client, err := getClient()
 		if err != nil {
@@ -470,7 +470,7 @@ var calendarDayCmd = &cobra.Command{
 			return err
 		}
 
-		events, err := client.ListCalendarEvents(ctx, frameID, dateStr, dateStr, frame.TimeZone)
+		events, err := client.ListCalendarEvents(ctx, frameID, dateStr, addDays(dateStr, 1), frame.TimeZone) // date_max is exclusive
 		if err != nil {
 			return fmt.Errorf("listing calendar events: %w", err)
 		}
